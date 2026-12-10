@@ -1,0 +1,2461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calculator Toolbox - Centered Triangle</title>
+  <style>
+    * { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    :root {
+      --bg: #101114;
+      --panel: #1a1c22;
+      --panel-2: #232630;
+      --text: #f4f4f5;
+      --muted: #a1a1aa;
+      --border: #343844;
+      --accent: #ffffff;
+      --good: #72e28b;
+    }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at top, #202431, #101114 55%);
+      color: var(--text);
+      font-family: Arial, sans-serif;
+      overflow-x: hidden;
+    }
+    .app { display: grid; grid-template-columns: 260px 1fr; min-height: 100vh; }
+    .sidebar {
+      padding: 20px;
+      background: rgba(10, 11, 14, 0.78);
+      border-right: 1px solid var(--border);
+      backdrop-filter: blur(10px);
+    }
+    .sidebar h1 { margin: 0 0 6px; font-size: 24px; }
+    .sidebar p { margin: 0 0 20px; color: var(--muted); font-size: 13px; line-height: 1.35; }
+    .nav-button {
+      width: 100%; display: block; margin-bottom: 9px; padding: 12px 13px;
+      border: 1px solid var(--border); border-radius: 14px; background: var(--panel);
+      color: var(--text); text-align: left; cursor: pointer; font-weight: bold;
+    }
+    .nav-button:hover, .nav-button.active { background: var(--accent); color: #111; border-color: var(--accent); }
+    .mobile-tool-select { display: none; margin-top: 12px; }
+    button, .nav-button, input, select { touch-action: manipulation; }
+    .main { padding: 26px; overflow: auto; }
+    .tool { display: none; max-width: 1050px; margin: 0 auto; }
+    .tool.active { display: block; }
+    .tool-header { margin-bottom: 18px; }
+    .tool-header h2 { margin: 0 0 6px; font-size: 30px; }
+    .tool-header p { margin: 0; color: var(--muted); line-height: 1.45; }
+    .card {
+      background: rgba(26, 28, 34, 0.92); border: 1px solid var(--border);
+      border-radius: 22px; padding: 20px; box-shadow: 0 18px 50px rgba(0,0,0,0.28);
+    }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    label { display: block; margin-bottom: 7px; color: #d4d4d8; font-size: 14px; font-weight: bold; }
+    input, select, textarea {
+      width: 100%; padding: 12px; border: 1px solid var(--border); border-radius: 13px;
+      background: #0e0f13; color: var(--text); font-size: 16px; outline: none;
+    }
+    textarea { min-height: 96px; resize: vertical; }
+    input:focus, select:focus, textarea:focus { border-color: white; }
+    .button-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+    button.action {
+      padding: 12px 15px; border: none; border-radius: 13px; background: white;
+      color: #111; cursor: pointer; font-weight: bold; font-size: 14px;
+    }
+    button.secondary { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); }
+    button.action:hover, .calc-key:hover { transform: translateY(-1px); }
+    .result {
+      margin-top: 16px; padding: 14px; border-radius: 16px; background: #0e0f13;
+      border: 1px solid var(--border); line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere;
+    }
+    .result strong { color: white; }
+    .small-note { color: var(--muted); font-size: 13px; line-height: 1.45; margin-top: 10px; }
+    .calc-display {
+      width: 100%; padding: 18px; border-radius: 18px; background: #0b0c10;
+      border: 1px solid var(--border); color: white; font-family: Consolas, monospace;
+      font-size: 28px; text-align: right; min-height: 70px; overflow-x: auto;
+    }
+    .calc-result-line {
+      margin-top: 9px; color: var(--good); font-family: Consolas, monospace;
+      text-align: right; min-height: 22px; overflow-wrap: anywhere;
+    }
+    .calc-keys {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 15px;
+      max-width: 560px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+    .calc-key {
+      min-height: 48px;
+      padding: 14px 8px; border-radius: 13px; border: 1px solid var(--border);
+      background: var(--panel-2); color: var(--text); cursor: pointer; font-weight: bold; font-size: 15px;
+    }
+    .calc-key.op { background: #303442; }
+    .calc-key.equals { background: white; color: #111; }
+    .calc-key.clear { background: #512326; color: white; }
+    .formula-box {
+      margin: 12px 0 0; padding: 12px; border-radius: 14px; background: #0e0f13;
+      border: 1px dashed var(--border); color: #e5e7eb; font-family: Consolas, monospace; overflow-wrap: anywhere;
+    }
+    .pill {
+      display: inline-block; padding: 4px 8px; border-radius: 999px; background: #303442;
+      color: #e5e7eb; font-size: 12px; margin-right: 5px; margin-bottom: 5px;
+    }
+
+
+
+    .graph-shell {
+      display: grid;
+      gap: 14px;
+    }
+    .graph-equation-list {
+      display: grid;
+      gap: 10px;
+    }
+    .graph-equation-row {
+      display: grid;
+      grid-template-columns: 72px 1fr 44px;
+      gap: 9px;
+      align-items: center;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      background: #0e0f13;
+    }
+    .graph-y-label {
+      font-weight: bold;
+      font-family: Consolas, monospace;
+      font-size: 18px;
+    }
+    .graph-y-label.y1 { color: #ff3b24; }
+    .graph-y-label.y2 { color: #198cff; }
+    .graph-y-label.y3 { color: #1c982f; }
+    .graph-y-label.y4 { color: #9948d8; }
+    .graph-equation-row input[type="checkbox"] {
+      width: 24px;
+      height: 24px;
+      accent-color: white;
+      justify-self: center;
+    }
+    .graph-canvas-card {
+      padding: 0;
+      overflow: hidden;
+      background: #f8f8f8;
+      border-color: #2e3340;
+    }
+    .graph-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      background: #11131a;
+      border-bottom: 1px solid var(--border);
+    }
+    .graph-toolbar-title {
+      font-weight: bold;
+      color: white;
+    }
+    .graph-options-button {
+      border: none;
+      background: transparent;
+      color: #74d9dd;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+      padding: 8px;
+    }
+    #graphCanvas {
+      display: block;
+      width: 100%;
+      height: 520px;
+      touch-action: none;
+      background: white;
+    }
+    .graph-info {
+      min-height: 54px;
+      font-family: Consolas, monospace;
+      color: #d7d7dc;
+    }
+    .graph-control-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .graph-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(0, 0, 0, 0.55);
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+    .graph-modal.show { display: flex; }
+    .graph-menu {
+      width: min(520px, 100%);
+      border: 2px solid #e5e5e5;
+      background: #111116;
+      box-shadow: 0 22px 70px rgba(0,0,0,0.5);
+    }
+    .graph-menu-title {
+      background: white;
+      color: #4ca9bd;
+      text-align: center;
+      font-size: 24px;
+      padding: 18px 12px;
+    }
+    .graph-menu button {
+      width: 100%;
+      display: block;
+      padding: 18px 12px;
+      border: none;
+      border-bottom: 1px solid #666;
+      background: #111116;
+      color: white;
+      font-size: 22px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .graph-menu button:last-child { border-bottom: none; }
+    .graph-menu button:hover { background: #20212a; }
+    @media (max-width: 820px) {
+      .graph-control-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      #graphCanvas { height: 470px; }
+      .graph-equation-row { grid-template-columns: 62px 1fr 38px; }
+      .graph-menu button { font-size: 19px; padding: 16px 10px; }
+    }
+
+    .triangle-board {
+      background: #000;
+      border-color: #242424;
+      color: white;
+    }
+    .triangle-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+    .triangle-title {
+      font-size: 26px;
+      font-weight: bold;
+      letter-spacing: 0.2px;
+    }
+    .triangle-clear {
+      border: none;
+      background: transparent;
+      color: #5aa8ff;
+      cursor: pointer;
+      font-size: 17px;
+      font-weight: bold;
+      padding: 8px 0;
+    }
+    .triangle-instructions {
+      margin: 0 0 16px;
+      color: #f1f1f1;
+      font-size: 20px;
+      line-height: 1.38;
+    }
+    .triangle-svg-wrap {
+      width: 100%;
+      margin: 8px 0 18px;
+      border-radius: 18px;
+      background: #000;
+      overflow: hidden;
+    }
+    #triangleSvg {
+      width: 100%;
+      height: auto;
+      display: block;
+      min-height: 230px;
+    }
+    .tri-line {
+      stroke: white;
+      stroke-width: 4;
+      fill: none;
+      stroke-linejoin: round;
+      stroke-linecap: round;
+    }
+    .tri-label {
+      fill: white;
+      font-size: 24px;
+      font-family: Arial, sans-serif;
+      text-anchor: middle;
+      dominant-baseline: middle;
+      paint-order: stroke;
+      stroke: #000;
+      stroke-width: 5px;
+      stroke-linejoin: round;
+    }
+    .tri-side-label {
+      fill: #f4f4f5;
+      font-size: 23px;
+      font-family: Arial, sans-serif;
+      text-anchor: middle;
+      dominant-baseline: middle;
+      paint-order: stroke;
+      stroke: #000;
+      stroke-width: 5px;
+      stroke-linejoin: round;
+    }
+    .triangle-input-layout {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 28px;
+      margin-top: 4px;
+    }
+    .tri-row {
+      display: grid;
+      grid-template-columns: 48px 1fr 28px;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+      font-size: 27px;
+    }
+    .tri-row label {
+      margin: 0;
+      color: white;
+      font-size: 27px;
+      font-weight: normal;
+    }
+    .tri-row input {
+      padding: 7px 4px;
+      border: none;
+      border-bottom: 2px solid #555;
+      border-radius: 0;
+      background: transparent;
+      color: white;
+      font-size: 25px;
+      text-align: left;
+    }
+    .tri-row input.supplied {
+      border-bottom-color: #5aa8ff;
+      color: #ffffff;
+    }
+    .tri-row input.computed {
+      border-bottom-color: #72e28b;
+      color: #72e28b;
+    }
+    .tri-unit {
+      color: white;
+      font-size: 26px;
+    }
+    .triangle-status {
+      margin-top: 10px;
+      padding: 12px;
+      border-radius: 14px;
+      background: #0e0f13;
+      border: 1px solid #242424;
+      color: #d4d4d8;
+      line-height: 1.45;
+    }
+    .triangle-status.good {
+      border-color: rgba(114, 226, 139, 0.5);
+      color: #baf7c8;
+    }
+    .triangle-status.bad {
+      border-color: rgba(255, 107, 107, 0.65);
+      color: #ffb4b4;
+    }
+    .triangle-result-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .triangle-result-tile {
+      padding: 10px;
+      border-radius: 12px;
+      background: #111;
+      border: 1px solid #242424;
+      color: #f4f4f5;
+      font-family: Consolas, monospace;
+      font-size: 14px;
+    }
+
+    .formula-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 14px;
+    }
+    .formula-tile {
+      padding: 12px;
+      border-radius: 14px;
+      background: #0e0f13;
+      border: 1px solid var(--border);
+      font-family: Consolas, monospace;
+      line-height: 1.4;
+    }
+    @media (max-width: 520px) {
+      .formula-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 520px) {
+      .triangle-instructions { font-size: 18px; }
+      .triangle-input-layout { gap: 14px; }
+      .tri-row { grid-template-columns: 42px 1fr 20px; gap: 5px; font-size: 23px; }
+      .tri-row label { font-size: 23px; }
+      .tri-row input { font-size: 22px; }
+      .tri-unit { font-size: 22px; }
+      .triangle-result-grid { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 820px) {
+      .app { grid-template-columns: 1fr; }
+      .sidebar { position: sticky; top: 0; z-index: 10; border-right: none; border-bottom: 1px solid var(--border); padding: 14px; }
+      .sidebar h1 { font-size: 20px; }
+      .sidebar p { margin-bottom: 10px; }
+      .nav-list { display: none; }
+      .mobile-tool-select { display: block; }
+      .main { padding: 14px; }
+      .tool-header h2 { font-size: 24px; }
+      .card { padding: 14px; border-radius: 18px; }
+      .grid, .grid-3 { grid-template-columns: 1fr; }
+      .calc-display { font-size: 24px; min-height: 60px; }
+      .calc-keys { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; max-width: none; }
+      .calc-key { font-size: 16px; padding: 14px 6px; min-height: 56px; }
+    }
+  
+    .construction-bar { display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:14px; }
+    .construction-bar label { margin:0; }
+    .construction-bar select { width:auto; }
+    .construction-tabs { display:grid; grid-template-columns:repeat(auto-fit,minmax(148px,1fr)); gap:8px; margin:0 0 16px; }
+    .construction-tab { text-align:left; background:var(--panel); border:1px solid var(--border); color:var(--text); border-radius:12px; padding:12px; cursor:pointer; font-weight:bold; }
+    .construction-tab.active { background:white; color:#111; border-color:white; }
+    .construction-pane { display:none; }
+    .construction-pane.active { display:block; }
+    .construction-pane h3 { margin:0 0 5px; font-size:23px; }
+    .construction-pane .grid { margin-top:16px; }
+    .construction-diagram { margin-top:16px; background:#0b0d12; border:1px solid var(--border); border-radius:14px; padding:8px; }
+    .construction-diagram:empty { display:none; }
+    .construction-diagram svg { display:block; width:100%; height:auto; max-height:320px; }
+    .construction-output { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:9px; white-space:normal; }
+    .construction-output .ct-tile { padding:10px; border:1px solid var(--border); border-radius:10px; background:var(--panel); overflow-wrap:anywhere; }
+    .ct-tile span { display:block; color:var(--muted); font-size:12px; margin-bottom:4px; }
+    .ct-tile b { color:var(--good); font-size:18px; }
+    .ct-note { grid-column:1/-1; color:var(--muted); font-size:13px; white-space:pre-wrap; }
+    .ct-error { color:#ffb4b4; grid-column:1/-1; }
+    .ct-cut-row { display:grid; grid-template-columns:1fr 100px 85px; gap:8px; align-items:center; margin-bottom:8px; }
+    .ct-cut-row button { padding:10px; }
+    .ct-plan { grid-column:1/-1; display:grid; gap:8px; }
+    .ct-stock { padding:10px; background:var(--panel); border:1px solid var(--border); border-radius:10px; }
+    .ct-stock-track { height:20px; background:#343844; display:flex; overflow:hidden; border-radius:4px; margin:6px 0; }
+    .ct-stock-track span { display:block; flex-shrink:0; height:100%; background:#80b7d8; border-right:1px solid #101114; }
+    .ct-stock-track span:nth-child(even) { background:#d4a56e; }
+    @media(max-width:520px) { .construction-tabs {grid-template-columns:repeat(2,minmax(0,1fr));} .construction-tab {font-size:13px;} .construction-output {grid-template-columns:1fr 1fr;} .ct-tile b {font-size:16px;} .ct-cut-row {grid-template-columns:1fr 68px 70px;} }
+
+
+    .ct-cut-guide {display:grid;grid-template-columns:minmax(180px,300px) 1fr;gap:14px;align-items:center;margin-top:15px;padding:10px;background:#0e0f13;border:1px solid var(--border);border-radius:12px;}
+    .ct-cut-guide svg {width:100%;height:auto;color:var(--text);}
+    .ct-cut-guide .small-note {margin:0;}
+    .ct-cut-heading {margin-top:20px;display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;}
+    .ct-cut-heading h4 {margin:0;font-size:17px;}
+    .ct-cut-row {display:grid;grid-template-columns:1.1fr 1.1fr 1.2fr .65fr .75fr .75fr;gap:8px;align-items:end;margin:10px 0;padding:12px;border:1px solid var(--border);background:#101114;border-radius:12px;}
+    .ct-cut-row label {font-size:12px;min-height:15px;margin:0 0 5px;}
+    .ct-cut-row input,.ct-cut-row select {padding:9px 7px;min-width:0;}
+    .ct-cut-row .ct-row-footer {grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:8px;}
+    .ct-cut-row .ct-row-preview {font-size:12px;color:var(--muted);overflow-wrap:anywhere;}
+    .ct-cut-row button {font-size:12px;padding:7px 10px;}
+    .ct-board-diagram {margin:9px 0;background:#0b0d12;border:1px solid var(--border);border-radius:8px;overflow:hidden;}
+    .ct-board-diagram svg {width:100%;height:auto;display:block;}
+    .ct-board-table {overflow-x:auto;margin:8px 0;}
+    .ct-board-table table {width:100%;border-collapse:collapse;font-size:13px;text-align:left;}
+    .ct-board-table th,.ct-board-table td {padding:7px 8px;border-bottom:1px solid var(--border);vertical-align:top;white-space:nowrap;}
+    .ct-board-table th {color:var(--muted);font-size:12px;}
+    .ct-stock h4 {margin:0 0 6px;font-size:16px;}
+    .ct-stock h5 {margin:10px 0 2px;font-size:13px;}
+    @media(max-width:750px){.ct-cut-row{grid-template-columns:repeat(3,minmax(0,1fr));}.ct-cut-guide{grid-template-columns:1fr;}.ct-cut-guide svg{max-width:330px;}}
+    @media(max-width:420px){.ct-cut-row{grid-template-columns:repeat(2,minmax(0,1fr));}.ct-stock{padding:7px;}}
+
+  
+.ct-stock-input{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ct-stock-input label{font-size:12px;color:var(--muted)}
+.ct-cut-settings{margin:15px 0;padding:12px;background:#0e0f13;border:1px solid var(--border);border-radius:12px}.ct-check{display:flex;align-items:center;gap:9px;margin:0}.ct-check input{width:19px;height:19px;flex:none;accent-color:#72e28b}
+.ct-cut-row{display:block;padding:14px}.ct-piece-head{display:grid;grid-template-columns:1fr 90px;gap:10px}.ct-piece-diagram{margin:12px 0 6px;background:#0b0c10;border-radius:12px;padding:8px}.ct-piece-diagram svg{display:block;width:100%;max-height:185px}.ct-piece-angles,.ct-piece-measure{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}.ct-angle-controls{display:flex;gap:5px;align-items:center}.ct-angle-controls button{flex:1;min-width:0;font-size:20px;padding:6px 3px;background:#232630;color:#f4f4f5;border:1px solid #424650;border-radius:8px;cursor:pointer}.ct-angle-controls button.selected{background:#93c5fd;color:#101114;border-color:#93c5fd}.ct-angle-controls input{width:76px;flex:none}.ct-cut-row .ct-row-footer{margin-top:10px}.ct-piece-help{font-size:12px;color:#93c5fd;margin:6px 0}.ct-piece-measure [hidden]{display:none!important}.ct-cut-row .ct-row-preview{font-size:13px}.ct-cut-row .ct-row-footer button{flex:none}@media(max-width:520px){.ct-piece-angles,.ct-piece-measure{grid-template-columns:1fr}.ct-piece-diagram svg{max-height:160px}}
+</style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <h1>Calculator Toolbox</h1>
+      <p>Math, geometry, unit conversion, and instrumentation calculators.</p>
+      <select class="mobile-tool-select" id="mobileToolSelect" aria-label="Choose calculator">
+        <option value="standard">Standard / Advanced</option>
+        <option value="graph">Graphing Calculator</option>
+        <option value="triangle">Triangle Solver</option>
+        <option value="line">Line Equation</option>
+        <option value="quadratic">Quadratic Solver</option>
+        <option value="percent">Percent Calculator</option>
+        <option value="circle">Circle Calculator</option>
+        <option value="units">Unit Conversions</option>
+        <option value="flow">Flow Calculator</option>
+        <option value="construction">Construction</option>
+      </select>
+      <div class="nav-list">
+        <button class="nav-button active" data-tool="standard">Standard / Advanced</button>
+        <button class="nav-button" data-tool="graph">Graphing Calculator</button>
+        <button class="nav-button" data-tool="triangle">Triangle Solver</button>
+        <button class="nav-button" data-tool="line">Line Equation</button>
+        <button class="nav-button" data-tool="quadratic">Quadratic Solver</button>
+        <button class="nav-button" data-tool="percent">Percent Calculator</button>
+        <button class="nav-button" data-tool="circle">Circle Calculator</button>
+        <button class="nav-button" data-tool="units">Unit Conversions</button>
+        <button class="nav-button" data-tool="flow">Flow Calculator</button>
+        <button class="nav-button" data-tool="construction">Construction</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <section class="tool active" id="standard">
+        <div class="tool-header">
+          <h2>Standard / Advanced Calculator</h2>
+          <p>Basic math plus square root, powers, trig, logs, constants, and parentheses.</p>
+        </div>
+        <div class="card">
+          <div class="calc-display" id="calcDisplay">0</div>
+          <div class="calc-result-line" id="calcResultLine"></div>
+          <div class="button-row" style="margin-top: 12px;"><button class="action secondary" id="angleToggle">Angle Mode: DEG</button></div>
+          <div class="calc-keys">
+            <button class="calc-key clear" data-calc="clear">C</button>
+            <button class="calc-key" data-calc="back">⌫</button>
+            <button class="calc-key op" data-calc="(">(</button>
+            <button class="calc-key op" data-calc=")">)</button>
+
+            <button class="calc-key" data-calc="sin(">sin</button>
+            <button class="calc-key" data-calc="cos(">cos</button>
+            <button class="calc-key" data-calc="tan(">tan</button>
+            <button class="calc-key op" data-calc="/">÷</button>
+
+            <button class="calc-key" data-calc="sqrt(">√</button>
+            <button class="calc-key" data-calc="^">xʸ</button>
+            <button class="calc-key" data-calc="pi">π</button>
+            <button class="calc-key op" data-calc="*">×</button>
+
+            <button class="calc-key" data-calc="7">7</button>
+            <button class="calc-key" data-calc="8">8</button>
+            <button class="calc-key" data-calc="9">9</button>
+            <button class="calc-key op" data-calc="-">−</button>
+
+            <button class="calc-key" data-calc="4">4</button>
+            <button class="calc-key" data-calc="5">5</button>
+            <button class="calc-key" data-calc="6">6</button>
+            <button class="calc-key op" data-calc="+">+</button>
+
+            <button class="calc-key" data-calc="1">1</button>
+            <button class="calc-key" data-calc="2">2</button>
+            <button class="calc-key" data-calc="3">3</button>
+            <button class="calc-key equals" data-calc="equals">=</button>
+
+            <button class="calc-key" data-calc="0">0</button>
+            <button class="calc-key" data-calc=".">.</button>
+            <button class="calc-key" data-calc="e">e</button>
+            <button class="calc-key" data-calc="ln(">ln</button>
+
+            <button class="calc-key" data-calc="log(">log</button>
+            <button class="calc-key" data-calc="abs(">abs</button>
+          </div>
+          <p class="small-note">You can type on your keyboard too. Example: <strong>sqrt(25)+sin(30)</strong></p>
+        </div>
+      </section>
+
+
+
+      <section class="tool" id="graph">
+        <div class="tool-header">
+          <h2>Graphing Calculator</h2>
+          <p>Enter functions like y = x^2, sin(x), 0.5sin(2(x+pi)), or sqrt(x). Plot, trace, find roots, intersections, and minima/maxima.</p>
+        </div>
+        <div class="graph-shell">
+          <div class="card">
+            <div class="graph-equation-list">
+              <div class="graph-equation-row">
+                <div class="graph-y-label y1">y1(x)=</div>
+                <input id="graphY1" class="graph-expression" data-index="0" type="text" value="0.5sin(2(x+pi))" autocapitalize="none" autocomplete="off" spellcheck="false">
+                <input id="graphOn1" class="graph-enabled" type="checkbox" checked aria-label="Show y1">
+              </div>
+              <div class="graph-equation-row">
+                <div class="graph-y-label y2">y2(x)=</div>
+                <input id="graphY2" class="graph-expression" data-index="1" type="text" placeholder="optional" autocapitalize="none" autocomplete="off" spellcheck="false">
+                <input id="graphOn2" class="graph-enabled" type="checkbox" checked aria-label="Show y2">
+              </div>
+              <div class="graph-equation-row">
+                <div class="graph-y-label y3">y3(x)=</div>
+                <input id="graphY3" class="graph-expression" data-index="2" type="text" placeholder="optional" autocapitalize="none" autocomplete="off" spellcheck="false">
+                <input id="graphOn3" class="graph-enabled" type="checkbox" checked aria-label="Show y3">
+              </div>
+              <div class="graph-equation-row">
+                <div class="graph-y-label y4">y4(x)=</div>
+                <input id="graphY4" class="graph-expression" data-index="3" type="text" placeholder="optional" autocapitalize="none" autocomplete="off" spellcheck="false">
+                <input id="graphOn4" class="graph-enabled" type="checkbox" checked aria-label="Show y4">
+              </div>
+            </div>
+            <div class="button-row">
+              <button class="action" onclick="plotGraph()">Plot Graph</button>
+              <button class="action secondary" onclick="clearGraphEquations()">Clear All</button>
+              <button class="action secondary" onclick="openGraphOptions()">Options</button>
+            </div>
+          </div>
+
+          <div class="card graph-canvas-card">
+            <div class="graph-toolbar">
+              <div class="graph-toolbar-title">Graph</div>
+              <button class="graph-options-button" onclick="openGraphOptions()">Options</button>
+            </div>
+            <canvas id="graphCanvas"></canvas>
+          </div>
+
+          <div class="card">
+            <div class="graph-control-grid">
+              <div><label>x min</label><input id="graphXMin" type="number" step="any" value="-180"></div>
+              <div><label>x max</label><input id="graphXMax" type="number" step="any" value="180"></div>
+              <div><label>y min</label><input id="graphYMin" type="number" step="any" value="-2"></div>
+              <div><label>y max</label><input id="graphYMax" type="number" step="any" value="2"></div>
+              <div><label>Snap Δx</label><input id="graphSnapStep" type="number" step="any" value="10"></div>
+            </div>
+            <div class="button-row">
+              <button class="action" onclick="plotGraph()">Redraw</button>
+              <button class="action secondary" onclick="resetGraphBounds()">Reset Bounds</button>
+            </div>
+            <div class="result graph-info" id="graphInfo">Graph ready. Drag to pan. Pinch wider/taller to zoom each axis. Mouse wheel = vertical zoom, Ctrl+wheel = horizontal zoom. Use Options to trace or find visible low/high.</div>
+          </div>
+        </div>
+
+        <div class="graph-modal" id="graphOptionsModal">
+          <div class="graph-menu">
+            <div class="graph-menu-title">Options</div>
+            <button onclick="setGraphTraceMode('free')">Trace the graph</button>
+            <button onclick="setGraphTraceMode('snap')">Trace w/snap (Δx)</button>
+            <button onclick="stopGraphTrace()">Stop tracing</button>
+            <button onclick="findGraphRoots()">Find roots</button>
+            <button onclick="findGraphIntersections()">Find intersections</button>
+            <button onclick="findGraphExtrema()">Find minima and maxima</button>
+            <button onclick="resetGraphBounds()">Reset graph bounds</button>
+            <button onclick="generateGraphImage()">Generate image</button>
+            <button onclick="closeGraphOptions()">cancel</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="tool" id="triangle">
+        <div class="tool-header"><h2>Triangle Solver</h2><p>Enter any 3 valid values, including at least one side. The remaining values calculate automatically.</p></div>
+        <div class="card triangle-board">
+          <div class="triangle-topbar">
+            <div class="triangle-title">Triangle Solver</div>
+            <button class="triangle-clear" onclick="clearTriangle()">Clear</button>
+          </div>
+
+          <p class="triangle-instructions">Enter three values, including at least one side. Use degrees for angles.</p>
+
+          <div class="triangle-svg-wrap">
+            <svg id="triangleSvg" viewBox="0 0 760 380" aria-label="Triangle diagram">
+              <polyline id="triShape" class="tri-line" points="90,300 670,300 455,80 90,300"></polyline>
+              <text id="triVertexA" class="tri-label" x="58" y="333">A</text>
+              <text id="triVertexB" class="tri-label" x="690" y="333">B</text>
+              <text id="triVertexC" class="tri-label" x="445" y="55">C</text>
+              <text id="triSideA" class="tri-side-label" x="585" y="190">a</text>
+              <text id="triSideB" class="tri-side-label" x="270" y="190">b</text>
+              <text id="triSideC" class="tri-side-label" x="365" y="335">c</text>
+            </svg>
+          </div>
+
+          <div class="triangle-input-layout">
+            <div>
+              <div class="tri-row"><label for="triA">a=</label><input id="triA" class="triangle-input" type="number" step="any" inputmode="decimal" autocomplete="off"><span class="tri-unit"></span></div>
+              <div class="tri-row"><label for="triB">b=</label><input id="triB" class="triangle-input" type="number" step="any" inputmode="decimal" autocomplete="off"><span class="tri-unit"></span></div>
+              <div class="tri-row"><label for="triC">c=</label><input id="triC" class="triangle-input" type="number" step="any" inputmode="decimal" autocomplete="off"><span class="tri-unit"></span></div>
+            </div>
+            <div>
+              <div class="tri-row"><label for="triAngleA">A=</label><input id="triAngleA" class="triangle-input" type="number" step="any" inputmode="decimal" autocomplete="off"><span class="tri-unit">°</span></div>
+              <div class="tri-row"><label for="triAngleB">B=</label><input id="triAngleB" class="triangle-input" type="number" step="any" inputmode="decimal" autocomplete="off"><span class="tri-unit">°</span></div>
+              <div class="tri-row"><label for="triAngleC">C=</label><input id="triAngleC" class="triangle-input" type="number" step="any" inputmode="decimal" autocomplete="off"><span class="tri-unit">°</span></div>
+            </div>
+          </div>
+
+          <div class="triangle-status" id="triangleStatus">Need 3 supplied values to solve.</div>
+          <div class="result" id="triangleResult">Blue fields are values you typed. Green fields are calculated values.</div>
+        </div>
+      </section>
+
+      <section class="tool" id="line">
+        <div class="tool-header"><h2>Line Equation Generator</h2><p>Generate a line equation in slope-intercept form: y = mx + b.</p></div>
+        <div class="card">
+          <div class="grid">
+            <div><label>x₁</label><input id="x1" type="number" step="any" value="0"></div>
+            <div><label>y₁</label><input id="y1" type="number" step="any" value="0"></div>
+            <div><label>x₂</label><input id="x2" type="number" step="any" value="1"></div>
+            <div><label>y₂</label><input id="y2" type="number" step="any" value="1"></div>
+          </div>
+          <div class="button-row"><button class="action" onclick="generateLineEquation()">Generate Equation</button></div>
+          <div class="result" id="lineResult">Result will appear here.</div>
+        </div>
+      </section>
+
+<section class="tool" id="quadratic">
+        <div class="tool-header"><h2>Quadratic Solver</h2><p>Solves ax² + bx + c = 0.</p></div>
+        <div class="card">
+          <div class="grid-3">
+            <div><label>a</label><input id="quadA" type="number" step="any" value="1"></div>
+            <div><label>b</label><input id="quadB" type="number" step="any" value="0"></div>
+            <div><label>c</label><input id="quadC" type="number" step="any" value="-1"></div>
+          </div>
+          <div class="button-row"><button class="action" onclick="solveQuadratic()">Solve</button></div>
+          <div class="result" id="quadraticResult">Result will appear here.</div>
+        </div>
+      </section>
+
+      <section class="tool" id="percent">
+        <div class="tool-header"><h2>Percent Calculator</h2><p>Find a percent of a value, add it, subtract it, or compare two numbers.</p></div>
+        <div class="card">
+          <div class="grid">
+            <div><label>Value</label><input id="percentValue" type="number" step="any" value="25"></div>
+            <div><label>Percent</label><input id="percentAmount" type="number" step="any" value="10"></div>
+            <div><label>Compare: From</label><input id="percentFrom" type="number" step="any" placeholder="optional"></div>
+            <div><label>Compare: To</label><input id="percentTo" type="number" step="any" placeholder="optional"></div>
+          </div>
+          <div class="button-row"><button class="action" onclick="calcPercent()">Calculate</button></div>
+          <div class="result" id="percentResult">Result will appear here.</div>
+        </div>
+      </section>
+
+      <section class="tool" id="circle">
+        <div class="tool-header"><h2>Circle Calculator</h2><p>Enter radius, diameter, circumference, or area. It calculates the rest. Optional arc/sector values are included too.</p></div>
+        <div class="card">
+          <div class="grid">
+            <div>
+              <label>Known Circle Value</label>
+              <select id="circleKnown">
+                <option value="radius">Radius</option>
+                <option value="diameter">Diameter</option>
+                <option value="circumference">Circumference</option>
+                <option value="area">Area</option>
+              </select>
+            </div>
+            <div><label>Value</label><input id="circleValue" type="number" step="any" value="5"></div>
+            <div><label>Arc / Sector Angle in Degrees</label><input id="circleAngle" type="number" step="any" placeholder="optional"></div>
+            <div><label>Chord Distance From Center</label><input id="circleChordDistance" type="number" step="any" placeholder="optional"></div>
+          </div>
+          <div class="button-row"><button class="action" onclick="calcCircle()">Calculate Circle</button></div>
+          <div class="result" id="circleResult">Result will appear here.</div>
+          <div class="formula-grid">
+            <div class="formula-tile">Diameter = 2r</div>
+            <div class="formula-tile">Circumference = 2πr</div>
+            <div class="formula-tile">Area = πr²</div>
+            <div class="formula-tile">Arc Length = 2πr × angle/360</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="tool" id="units">
+        <div class="tool-header"><h2>Unit Conversions</h2><p>Convert length, area, volume, pressure, temperature, flow, and weight/mass.</p></div>
+        <div class="card">
+          <div class="grid">
+            <div><label>Category</label><select id="unitCategory" onchange="populateUnits()"><option value="length">Length</option><option value="area">Area</option><option value="volume">Volume</option><option value="pressure">Pressure</option><option value="temperature">Temperature</option><option value="flow">Flow</option><option value="mass">Weight / Mass</option></select></div>
+            <div><label>Value</label><input id="unitValue" type="number" step="any" value="1"></div>
+            <div><label>From</label><select id="unitFrom"></select></div>
+            <div><label>To</label><select id="unitTo"></select></div>
+          </div>
+          <div class="button-row"><button class="action" onclick="convertUnit()">Convert</button><button class="action secondary" onclick="swapUnits()">Swap</button></div>
+          <div class="result" id="unitResult">Result will appear here.</div>
+        </div>
+      </section>
+
+      <section class="tool" id="flow">
+        <div class="tool-header"><h2>Flow Calculator</h2><p>Instrumentation flow formula from your image.</p></div>
+        <div class="card">
+          <p class="small-note">Formula:</p>
+          <div class="formula-box">Flow = K × √(((P + 14.7) × ΔP) ÷ (T + 460))</div>
+          <div class="grid">
+            <div><label>K Factor</label><input id="flowK" type="number" step="any" value="1"></div>
+            <div><label>Pressure P</label><input id="flowP" type="number" step="any" placeholder="PSIG"></div>
+            <div><label>Differential Pressure ΔP</label><input id="flowDP" type="number" step="any" placeholder="inH₂O or matching K"></div>
+            <div><label>Temperature T</label><input id="flowT" type="number" step="any" placeholder="°F"></div>
+          </div>
+          <div class="button-row"><button class="action" onclick="calcFlow()">Calculate Flow</button></div>
+          <div class="result" id="flowResult">Result will appear here.</div>
+          <p class="small-note">Pressure uses +14.7 to convert PSIG to PSIA. Temperature uses +460 to convert °F to absolute Rankine.</p>
+        </div>
+      </section>
+    <section class="tool" id="construction"><div class="tool-header"><h2>Construction</h2><p>Job-site geometry, layout and material estimating. All length inputs accept feet and fractional inches.</p></div><div class="construction-bar"><label for="ct-precision">Fraction precision</label><select id="ct-precision"><option value="8">1/8 inch</option><option value="16" selected>1/16 inch</option><option value="32">1/32 inch</option><option value="64">1/64 inch</option></select><span class="small-note" style="margin:0">Examples: 12' 6 3/8", 7 5/16", 7.25, 2.5 ft, 250 mm. Bare numbers = inches.</span></div><div class="construction-tabs"><button class="construction-tab active" data-ct-tab="feet" aria-pressed="true">Feet &amp; Inches</button><button class="construction-tab" data-ct-tab="stairs" aria-pressed="false">Stair Stringer</button><button class="construction-tab" data-ct-tab="roof" aria-pressed="false">Roof &amp; Rafter</button><button class="construction-tab" data-ct-tab="spacing" aria-pressed="false">Equal Spacing</button><button class="construction-tab" data-ct-tab="wall" aria-pressed="false">Wall Framing</button><button class="construction-tab" data-ct-tab="concrete" aria-pressed="false">Concrete Volume</button><button class="construction-tab" data-ct-tab="square" aria-pressed="false">Squaring / Diagonal</button><button class="construction-tab" data-ct-tab="cut" aria-pressed="false">Lumber Cut Optimizer</button><button class="construction-tab" data-ct-tab="slope" aria-pressed="false">Slope &amp; Grade</button><button class="construction-tab" data-ct-tab="board" aria-pressed="false">Board Feet</button><button class="construction-tab" data-ct-tab="transit" aria-pressed="false">Transit Level Calibration</button></div><div class="construction-pane active" id="ct-pane-feet"><div class="card"><h3>Feet &amp; Inches</h3><p class="small-note">Add or subtract two measurements, multiply or divide a measurement by a scalar, or divide two lengths to get a ratio.</p><div class="grid"><div><label for="ct-a">Measurement A</label><input id="ct-a" type="text" autocomplete="off" value="12&#x27; 6 3/8&quot;"></div><div><label for="ct-op">Operation</label><select id="ct-op"><option value="add" selected>Add (+)</option><option value="sub">Subtract (−)</option><option value="mul">Multiply by number (×)</option><option value="div">Divide by number (÷)</option><option value="ratio">Length ÷ length</option></select></div><div><label for="ct-b">Measurement B / number</label><input id="ct-b" type="text" autocomplete="off" value="7 5/16&quot;"></div></div><div class="button-row"><button class="action" data-ct-calc="feet">Calculate</button><button class="action secondary" data-ct-copy="feet">Copy results</button></div><div class="result construction-output" id="ct-result-feet" aria-live="polite"></div></div></div><div class="construction-pane" id="ct-pane-stairs"><div class="card"><h3>Stair Stringer</h3><p class="small-note">Enter total floor-to-floor rise, desired maximum individual rise, and tread going (horizontal distance between nosings). Top floor serves as the final landing.</p><div class="grid"><div><label for="ct-st-rise">Total rise</label><input id="ct-st-rise" type="text" autocomplete="off" value="9&#x27;"></div><div><label for="ct-st-target">Maximum desired riser</label><input id="ct-st-target" type="text" autocomplete="off" value="7 3/4&quot;"></div><div><label for="ct-st-tread">Tread going</label><input id="ct-st-tread" type="text" autocomplete="off" value="10&quot;"></div></div><div class="construction-diagram" id="ct-diagram-stairs"></div><div class="button-row"><button class="action" data-ct-calc="stairs">Calculate</button><button class="action secondary" data-ct-copy="stairs">Copy results</button></div><div class="result construction-output" id="ct-result-stairs" aria-live="polite"></div></div></div><div class="construction-pane" id="ct-pane-roof"><div class="card"><h3>Roof Pitch &amp; Rafter</h3><p class="small-note">Symmetric gable roof. Span is outside bearing line to outside bearing line. Overhang is horizontal; ridge thickness is optional.</p><div class="grid"><div><label for="ct-rf-span">Building span</label><input id="ct-rf-span" type="text" autocomplete="off" value="24&#x27;"></div><div><label for="ct-rf-pitch">Pitch rise per 12 inches</label><input id="ct-rf-pitch" type="number" step="any" value="6"></div><div><label for="ct-rf-over">Horizontal overhang</label><input id="ct-rf-over" type="text" autocomplete="off" value="1&#x27;"></div><div><label for="ct-rf-ridge">Ridge board thickness</label><input id="ct-rf-ridge" type="text" autocomplete="off" value="1 1/2&quot;"></div></div><div class="construction-diagram" id="ct-diagram-roof"></div><div class="button-row"><button class="action" data-ct-calc="roof">Calculate</button><button class="action secondary" data-ct-copy="roof">Copy results</button></div><div class="result construction-output" id="ct-result-roof" aria-live="polite"></div></div></div><div class="construction-pane" id="ct-pane-spacing"><div class="card"><h3>Equal Spacing</h3><p class="small-note">Lay out boards, pickets, balusters or posts. Enter the clear available width, actual piece width and desired quantity.</p><div class="grid"><div><label for="ct-sp-span">Available width</label><input id="ct-sp-span" type="text" autocomplete="off" value="8&#x27;"></div><div><label for="ct-sp-width">Actual piece width</label><input id="ct-sp-width" type="text" autocomplete="off" value="3 1/2&quot;"></div><div><label for="ct-sp-count">Number of pieces</label><input id="ct-sp-count" type="number" step="any" value="7"></div><div><label for="ct-sp-mode">End layout</label><select id="ct-sp-mode"><option value="equal" selected>Equal gaps including ends</option><option value="flush">First and last pieces flush</option></select></div></div><div class="construction-diagram" id="ct-diagram-spacing"></div><div class="button-row"><button class="action" data-ct-calc="spacing">Calculate</button><button class="action secondary" data-ct-copy="spacing">Copy results</button></div><div class="result construction-output" id="ct-result-spacing" aria-live="polite"></div></div></div><div class="construction-pane" id="ct-pane-wall"><div class="card"><h3>Wall Framing</h3><p class="small-note">Estimate a straight uninterrupted wall with studs at a selected on-center spacing. Opening framing, corners, blocking and extra studs are not included.</p><div class="grid"><div><label for="ct-wl-length">Wall length</label><input id="ct-wl-length" type="text" autocomplete="off" value="16&#x27;"></div><div><label for="ct-wl-height">Total wall height</label><input id="ct-wl-height" type="text" autocomplete="off" value="8&#x27;"></div><div><label for="ct-wl-spacing">Stud spacing (on center)</label><input id="ct-wl-spacing" type="text" autocomplete="off" value="16&quot;"></div><div><label for="ct-wl-thick">Actual plate thickness</label><input id="ct-wl-thick" type="text" autocomplete="off" value="1 1/2&quot;"></div><div><label for="ct-wl-plates">Total top + bottom plate layers</label><input id="ct-wl-plates" type="number" step="any" value="3"></div><div><label for="ct-wl-stock">Plate stock length</label><input id="ct-wl-stock" type="text" autocomplete="off" value="8&#x27;"></div><div><label for="ct-wl-waste">Waste allowance (%)</label><input id="ct-wl-waste" type="number" step="any" value="10"></div></div><div class="construction-diagram" id="ct-diagram-wall"></div><div class="button-row"><button class="action" data-ct-calc="wall">Calculate</button><button class="action secondary" data-ct-copy="wall">Copy results</button></div><div class="result construction-output" id="ct-result-wall" aria-live="polite"></div></div></div><div class="construction-pane" id="ct-pane-concrete"><div class="card"><h3>Concrete Volume</h3><p class="small-note">Calculate rectangular slabs / footings or round piers / post holes. Enter dimensions for one item and multiply by quantity. For bags, use the yield printed on the product.</p><div class="grid"><div><label for="ct-cv-shape">Shape</label><select id="ct-cv-shape"><option value="rect" selected>Rectangular slab / footing</option><option value="round">Round pier / hole</option></select></div><div><label for="ct-cv-length">Length / diameter</label><input id="ct-cv-length" type="text" autocomplete="off" value="12&#x27;"></div><div><label for="ct-cv-width">Width (rectangular only)</label><input id="ct-cv-width" type="text" autocomplete="off" value="10&#x27;"></div><div><label for="ct-cv-depth">Depth / thickness</label><input id="ct-cv-depth" type="text" autocomplete="off" value="4&quot;"></div><div><label for="ct-cv-count">Quantity</label><input id="ct-cv-count" type="number" step="any" value="1"></div><div><label for="ct-cv-waste">Extra allowance (%)</label><input id="ct-cv-waste" type="number" step="any" value="10"></div><div><label for="ct-cv-yield">Bag yield (cubic feet)</label><input id="ct-cv-yield" type="number" step="any" value="0.6"></div><div><label for="ct-cv-price">Price per bag ($, optional)</label><input id="ct-cv-price" type="number" step="any" value="0"></div></div><div class="construction-diagram" id="ct-diagram-concrete"></div><div class="button-row"><button class="action" data-ct-calc="concrete">Calculate</button><button class="action secondary" data-ct-copy="concrete">Copy results</button></div><div class="result construction-output" id="ct-result-concrete" aria-live="polite"></div></div></div><div class="construction-pane" id="ct-pane-square"><div class="card"><h3>Squaring &amp; Diagonal</h3><p class="small-note">Calculate the target corner-to-corner diagonal of a rectangular layout. Enter measured diagonals optionally to compare them against the target.</p><div class="grid"><div><label for="ct-sq-length">Length</label><input id="ct-sq-length" type="text" autocomplete="off" value="12&#x27;"></div><div><label for="ct-sq-width">Width</label><input id="ct-sq-width" type="text" autocomplete="off" value="9&#x27;"></div><div><label for="ct-sq-d1">Measured diagonal 1 (optional)</label><input id="ct-sq-d1" type="text" autocomplete="off" value=""></div><div><label for="ct-sq-d2">Measured diagonal 2 (optional)</label><input id="ct-sq-d2" type="text" autocomplete="off" value=""></div></div><div class="construction-diagram" id="ct-diagram-square"></div><div class="button-row"><button class="action" data-ct-calc="square">Calculate</button><button class="action secondary" data-ct-copy="square">Copy results</button></div><div class="result construction-output" id="ct-result-square" aria-live="polite"></div></div></div><div class="construction-pane" id="ct-pane-cut"><div class="card"><h3>Lumber Cut Optimizer</h3>
+<p class="small-note">Build a cut list of square or mitered pieces. All pieces use the same actual board width and stock length. The plan prioritizes the fewest stock boards, and can share a cut when adjacent end angles match.</p>
+<div class="grid"><div><label>Stock board length</label><div class="ct-stock-input"><div><label for="ct-cu-stock">Feet</label><input id="ct-cu-stock" type="number" min="0" step="1" value="8"></div><div><label for="ct-cu-stock-in">Inches (fractions OK)</label><input id="ct-cu-stock-in" type="text" value="0" autocomplete="off"></div></div></div><div><label for="ct-cu-width">Actual board face width</label><input id="ct-cu-width" type="text" autocomplete="off" value='3 1/2"'></div><div><label for="ct-cu-kerf">Blade kerf (perpendicular to blade)</label><input id="ct-cu-kerf" type="text" autocomplete="off" value='1/8"'></div><div><label for="ct-cu-price">Price per board ($, optional)</label><input id="ct-cu-price" type="number" step="any" value="0"></div></div>
+<div class="ct-cut-settings"><label class="ct-check"><input type="checkbox" id="ct-cu-rotate" checked> Allow pieces to rotate 180° on the same face to save lumber</label><p class="small-note">Turn this off for pieces whose orientation must stay fixed (grain, marked edges, etc.). All finished dimensions are preserved. Flat miters only; no compound or bevel cuts.</p></div><div class="ct-cut-heading"><h4>Required pieces</h4><span class="small-note">Use + Add piece for different lengths or end angles.</span></div><div id="ct-cut-rows"></div><div class="button-row"><button class="action secondary" id="ct-add-cut" type="button">+ Add piece</button><button class="action secondary" id="ct-example-cut" type="button">Load miter example</button><button class="action secondary" id="ct-clear-cut" type="button">Clear list</button></div>
+<div class="button-row"><button class="action" data-ct-calc="cut">Optimize cut list</button><button class="action secondary" data-ct-copy="cut">Copy results</button></div><div class="result construction-output" id="ct-result-cut" aria-live="polite"></div></div></div><div class="construction-pane" id="ct-pane-slope"><div class="card"><h3>Slope, Grade &amp; Drainage</h3><p class="small-note">Calculate slope from signed rise and horizontal run, or calculate required rise / fall from a target grade.</p><div class="grid"><div><label for="ct-sl-mode">Solve for</label><select id="ct-sl-mode"><option value="grade" selected>Grade from rise and run</option><option value="rise">Rise / fall from grade</option></select></div><div><label for="ct-sl-run">Horizontal run</label><input id="ct-sl-run" type="text" autocomplete="off" value="20&#x27;"></div><div><label for="ct-sl-rise">Rise / fall (negative = fall)</label><input id="ct-sl-rise" type="text" autocomplete="off" value="-5&quot;"></div><div><label for="ct-sl-grade">Target grade (%)</label><input id="ct-sl-grade" type="number" step="any" value="-2"></div></div><div class="construction-diagram" id="ct-diagram-slope"></div><div class="button-row"><button class="action" data-ct-calc="slope">Calculate</button><button class="action secondary" data-ct-copy="slope">Copy results</button></div><div class="result construction-output" id="ct-result-slope" aria-live="polite"></div></div></div><div class="construction-pane" id="ct-pane-board"><div class="card"><h3>Board Feet</h3><p class="small-note">Calculate board feet and optional cost from actual or nominal lumber dimensions, as appropriate for your supplier’s pricing basis.</p><div class="grid"><div><label for="ct-bf-thick">Thickness</label><input id="ct-bf-thick" type="text" autocomplete="off" value="2&quot;"></div><div><label for="ct-bf-width">Width</label><input id="ct-bf-width" type="text" autocomplete="off" value="6&quot;"></div><div><label for="ct-bf-length">Length</label><input id="ct-bf-length" type="text" autocomplete="off" value="8&#x27;"></div><div><label for="ct-bf-count">Quantity</label><input id="ct-bf-count" type="number" step="any" value="10"></div><div><label for="ct-bf-price">Price per board foot ($)</label><input id="ct-bf-price" type="number" step="any" value="0"></div></div><div class="button-row"><button class="action" data-ct-calc="board">Calculate</button><button class="action secondary" data-ct-copy="board">Copy results</button></div><div class="result construction-output" id="ct-result-board" aria-live="polite"></div></div></div><div class="construction-pane" id="ct-pane-transit"><div class="card"><h3>Transit Level Calibration</h3>
+<p class="small-note">Two-peg test for an optical builder’s level or transit used in horizontal leveling mode. Checks vertical line-of-sight (collimation) error, not every instrument adjustment.</p>
+<div class="grid"><div><label for="ct-tl-unit">Measurement units</label><select id="ct-tl-unit"><option value="ft">Decimal feet (survey rod)</option><option value="in">Inches / fractional inches (distances in ft)</option><option value="m">Metric meters</option></select></div><div><label for="ct-tl-ref">Error reference distance</label><input id="ct-tl-ref" type="text" value="100" inputmode="decimal"></div><div><label for="ct-tl-tol">Maximum allowed error at reference distance (optional)</label><input id="ct-tl-tol" type="text" placeholder="Use your instrument specification"></div></div>
+<p id="ct-tl-unit-note" class="small-note"></p>
+<div class="ct-stock" style="margin-top:16px"><h4 style="margin:0 0 8px">1. Midpoint setup</h4><p class="small-note">Set two stable points A and B apart on reasonably level ground. Place the instrument midway, level it, remove parallax, and hold each rod plumb. Record both readings and horizontal sight distances. Leave the pegs unchanged for setup 2.</p><div class="grid"><div><label for="ct-tl-a1">Rod A — reading 1</label><input id="ct-tl-a1" type="text" inputmode="decimal" placeholder="e.g. 4.200"></div><div><label for="ct-tl-b1">Rod B — reading 1</label><input id="ct-tl-b1" type="text" inputmode="decimal" placeholder="e.g. 3.700"></div><div><label for="ct-tl-da1">Distance to A</label><input id="ct-tl-da1" type="text" inputmode="decimal" value="50"></div><div><label for="ct-tl-db1">Distance to B</label><input id="ct-tl-db1" type="text" inputmode="decimal" value="50"></div></div></div>
+<div class="ct-stock" style="margin-top:12px"><h4 style="margin:0 0 8px">2. Near / far setup</h4><p class="small-note">Move the level close to either peg (but far enough to focus), level it again and read both rods. Enter actual horizontal sight distances; the setup may be inside or outside the pegs.</p><div class="grid"><div><label for="ct-tl-a2">Rod A — reading 2</label><input id="ct-tl-a2" type="text" inputmode="decimal" placeholder="e.g. 4.000"></div><div><label for="ct-tl-b2">Rod B — reading 2</label><input id="ct-tl-b2" type="text" inputmode="decimal" placeholder="e.g. 3.520"></div><div><label for="ct-tl-da2">Distance to A</label><input id="ct-tl-da2" type="text" inputmode="decimal" value="5"></div><div><label for="ct-tl-db2">Distance to B</label><input id="ct-tl-db2" type="text" inputmode="decimal" value="105"></div></div></div>
+<div class="construction-diagram" id="ct-diagram-transit"></div><div class="button-row"><button class="action" data-ct-calc="transit">Calculate calibration</button><button class="action secondary" id="ct-tl-example">Load example</button><button class="action secondary" id="ct-tl-clear">Clear readings</button><button class="action secondary" data-ct-copy="transit">Copy results</button></div><div class="result construction-output" id="ct-result-transit" aria-live="polite"></div>
+<p class="small-note">Use the instrument manual for its approved adjustment method and allowable error. Do not adjust screws solely from this calculation; repeat the test after any adjustment or service. Keep sight distances balanced for ordinary leveling work. This test assumes a stable instrument and rods and a constant small sight-line error; refraction, settling and rod errors can affect results.</p></div></div><p class="small-note">Estimates and geometric layouts only. Verify actual materials, site conditions, applicable codes and structural design before building.</p></section>
+    </main>
+  </div>
+
+  <script>
+    function num(id) { const value = parseFloat(document.getElementById(id).value); return Number.isFinite(value) ? value : NaN; }
+    function fmt(value) { if (!Number.isFinite(value)) return "Invalid"; if (Math.abs(value) < 0.000001 && value !== 0) return value.toExponential(6); return Number(value.toPrecision(12)).toString(); }
+    function degToRad(deg) { return deg * Math.PI / 180; }
+    function radToDeg(rad) { return rad * 180 / Math.PI; }
+
+    function showTool(toolId, shouldScroll) {
+      document.querySelectorAll(".nav-button").forEach(b => {
+        b.classList.toggle("active", b.dataset.tool === toolId);
+      });
+      document.querySelectorAll(".tool").forEach(t => {
+        t.classList.toggle("active", t.id === toolId);
+      });
+      const mobileSelect = document.getElementById("mobileToolSelect");
+      if (mobileSelect) mobileSelect.value = toolId;
+      if (shouldScroll) {
+        const main = document.querySelector(".main");
+        if (main) main.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    }
+
+    document.querySelectorAll(".nav-button").forEach(button => {
+      button.addEventListener("click", () => showTool(button.dataset.tool, false));
+    });
+
+    const mobileToolSelect = document.getElementById("mobileToolSelect");
+    if (mobileToolSelect) {
+      mobileToolSelect.addEventListener("change", () => showTool(mobileToolSelect.value, true));
+    }
+
+    const calcDisplay = document.getElementById("calcDisplay");
+    const calcResultLine = document.getElementById("calcResultLine");
+    let calcExpression = "";
+    let angleMode = "DEG";
+    function updateCalcDisplay() { calcDisplay.textContent = calcExpression || "0"; }
+    function appendCalc(value) { calcExpression += value; updateCalcDisplay(); }
+    function calculateExpression() {
+      try {
+        let expression = calcExpression.replace(/π/g, "pi").replace(/\^/g, "**");
+        const allowed = /^[0-9+\-*/().,\s*a-zA-Z*]+$/;
+        if (!allowed.test(expression)) throw new Error("Invalid characters in expression.");
+        const sin = x => Math.sin(angleMode === "DEG" ? degToRad(x) : x);
+        const cos = x => Math.cos(angleMode === "DEG" ? degToRad(x) : x);
+        const tan = x => Math.tan(angleMode === "DEG" ? degToRad(x) : x);
+        const asin = x => angleMode === "DEG" ? radToDeg(Math.asin(x)) : Math.asin(x);
+        const acos = x => angleMode === "DEG" ? radToDeg(Math.acos(x)) : Math.acos(x);
+        const atan = x => angleMode === "DEG" ? radToDeg(Math.atan(x)) : Math.atan(x);
+        const sqrt = Math.sqrt, abs = Math.abs, ln = Math.log, log = x => Math.log(x) / Math.LN10, pi = Math.PI, e = Math.E;
+        const result = Function("sin","cos","tan","asin","acos","atan","sqrt","abs","ln","log","pi","e", `return (${expression});`)(sin,cos,tan,asin,acos,atan,sqrt,abs,ln,log,pi,e);
+        if (!Number.isFinite(result)) throw new Error("Result is not finite.");
+        calcResultLine.textContent = "= " + fmt(result);
+        calcExpression = fmt(result);
+        updateCalcDisplay();
+      } catch (err) { calcResultLine.textContent = "Error: " + err.message; }
+    }
+    document.querySelectorAll(".calc-key").forEach(button => {
+      button.addEventListener("click", () => {
+        const value = button.dataset.calc;
+        if (value === "clear") { calcExpression = ""; calcResultLine.textContent = ""; updateCalcDisplay(); return; }
+        if (value === "back") { calcExpression = calcExpression.slice(0, -1); updateCalcDisplay(); return; }
+        if (value === "equals") { calculateExpression(); return; }
+        appendCalc(value);
+      });
+    });
+    document.getElementById("angleToggle").addEventListener("click", () => {
+      angleMode = angleMode === "DEG" ? "RAD" : "DEG";
+      document.getElementById("angleToggle").textContent = "Angle Mode: " + angleMode;
+    });
+    document.addEventListener("keydown", event => {
+      const activeTool = document.querySelector(".tool.active")?.id;
+      if (activeTool !== "standard") return;
+      if (event.target.tagName === "INPUT" || event.target.tagName === "TEXTAREA") return;
+      const key = event.key;
+      if (/^[0-9+\-*/().]$/.test(key)) appendCalc(key);
+      if (key === "Enter") calculateExpression();
+      if (key === "Backspace") { calcExpression = calcExpression.slice(0, -1); updateCalcDisplay(); }
+      if (key === "Escape") { calcExpression = ""; calcResultLine.textContent = ""; updateCalcDisplay(); }
+    });
+
+    // TRIANGLE SOLVER
+    const triangleFieldMap = {
+      triA: "a",
+      triB: "b",
+      triC: "c",
+      triAngleA: "A",
+      triAngleB: "B",
+      triAngleC: "C"
+    };
+
+    const triangleKeysToIds = {
+      a: "triA",
+      b: "triB",
+      c: "triC",
+      A: "triAngleA",
+      B: "triAngleB",
+      C: "triAngleC"
+    };
+
+    let latestTriangleEdit = null;
+
+    function triInputElements() {
+      return Object.keys(triangleFieldMap).map(id => document.getElementById(id)).filter(Boolean);
+    }
+
+    function clampTriangleValue(value, min, max) {
+      return Math.max(min, Math.min(max, value));
+    }
+
+    function triangleAcos(value) {
+      return Math.acos(clampTriangleValue(value, -1, 1));
+    }
+
+    function readManualTriangleValues() {
+      const known = {};
+      triInputElements().forEach(input => {
+        const key = triangleFieldMap[input.id];
+        const value = parseFloat(input.value);
+        if (input.dataset.manual === "true" && Number.isFinite(value)) {
+          known[key] = value;
+        }
+      });
+      return known;
+    }
+
+    function markTriangleField(input, state) {
+      input.classList.remove("supplied", "computed");
+      if (state) input.classList.add(state);
+    }
+
+    function triangleCombinations(items, size) {
+      const output = [];
+      function walk(start, combo) {
+        if (combo.length === size) {
+          output.push(combo.slice());
+          return;
+        }
+        for (let i = start; i < items.length; i++) {
+          combo.push(items[i]);
+          walk(i + 1, combo);
+          combo.pop();
+        }
+      }
+      walk(0, []);
+      return output;
+    }
+
+    function validateSolvedTriangle(sol) {
+      if (!sol) return false;
+      if (![sol.a, sol.b, sol.c, sol.A, sol.B, sol.C].every(Number.isFinite)) return false;
+      if (sol.a <= 0 || sol.b <= 0 || sol.c <= 0) return false;
+      if (sol.A <= 0 || sol.B <= 0 || sol.C <= 0) return false;
+      if (Math.abs(sol.A + sol.B + sol.C - 180) > 0.02) return false;
+      if (sol.a + sol.b <= sol.c || sol.a + sol.c <= sol.b || sol.b + sol.c <= sol.a) return false;
+      return true;
+    }
+
+    function solveFromSSS(a, b, c) {
+      const A = radToDeg(triangleAcos((b*b + c*c - a*a) / (2*b*c)));
+      const B = radToDeg(triangleAcos((a*a + c*c - b*b) / (2*a*c)));
+      const C = 180 - A - B;
+      return [{ a, b, c, A, B, C, note: "Solved from three sides." }];
+    }
+
+    function solveFromSAS(known) {
+      let a = known.a, b = known.b, c = known.c;
+      let A = known.A, B = known.B, C = known.C;
+      if (Number.isFinite(a) && Number.isFinite(b) && Number.isFinite(C)) {
+        c = Math.sqrt(a*a + b*b - 2*a*b*Math.cos(degToRad(C)));
+      } else if (Number.isFinite(a) && Number.isFinite(c) && Number.isFinite(B)) {
+        b = Math.sqrt(a*a + c*c - 2*a*c*Math.cos(degToRad(B)));
+      } else if (Number.isFinite(b) && Number.isFinite(c) && Number.isFinite(A)) {
+        a = Math.sqrt(b*b + c*c - 2*b*c*Math.cos(degToRad(A)));
+      } else {
+        return [];
+      }
+      return solveFromSSS(a, b, c).map(sol => ({ ...sol, note: "Solved from two sides and the included angle." }));
+    }
+
+    function solveFromAASorASA(known) {
+      let A = known.A, B = known.B, C = known.C;
+      let a = known.a, b = known.b, c = known.c;
+      if ([A, B, C].filter(Number.isFinite).length < 2) return [];
+      if (!Number.isFinite(A)) A = 180 - B - C;
+      if (!Number.isFinite(B)) B = 180 - A - C;
+      if (!Number.isFinite(C)) C = 180 - A - B;
+      if (A <= 0 || B <= 0 || C <= 0) return [];
+      if (Math.abs(A + B + C - 180) > 0.02) return [];
+      if (![a, b, c].some(Number.isFinite)) return [];
+      let ratio;
+      if (Number.isFinite(a)) ratio = a / Math.sin(degToRad(A));
+      else if (Number.isFinite(b)) ratio = b / Math.sin(degToRad(B));
+      else ratio = c / Math.sin(degToRad(C));
+      if (!Number.isFinite(a)) a = ratio * Math.sin(degToRad(A));
+      if (!Number.isFinite(b)) b = ratio * Math.sin(degToRad(B));
+      if (!Number.isFinite(c)) c = ratio * Math.sin(degToRad(C));
+      return [{ a, b, c, A, B, C, note: "Solved from one side and two angles." }];
+    }
+
+    function solveFromSSA(known) {
+      const sides = ["a", "b", "c"];
+      const angles = { a: "A", b: "B", c: "C" };
+      const results = [];
+      for (const oppositeSide of sides) {
+        const oppositeAngle = angles[oppositeSide];
+        if (!Number.isFinite(known[oppositeSide]) || !Number.isFinite(known[oppositeAngle])) continue;
+        const otherSides = sides.filter(side => side !== oppositeSide && Number.isFinite(known[side]));
+        if (otherSides.length === 0) continue;
+        const alpha = known[oppositeAngle];
+        const alphaSide = known[oppositeSide];
+        if (alpha <= 0 || alpha >= 180 || alphaSide <= 0) continue;
+        for (const betaSideName of otherSides) {
+          const betaAngleName = angles[betaSideName];
+          const betaSide = known[betaSideName];
+          const sinBeta = betaSide * Math.sin(degToRad(alpha)) / alphaSide;
+          if (sinBeta < -0.0000001 || sinBeta > 1.0000001) continue;
+          const betaPrimary = radToDeg(Math.asin(clampTriangleValue(sinBeta, -1, 1)));
+          const betaOptions = [betaPrimary, 180 - betaPrimary].filter((value, index, arr) => {
+            return value > 0 && value < 180 && arr.findIndex(v => Math.abs(v - value) < 0.0001) === index;
+          });
+          betaOptions.forEach(beta => {
+            const gamma = 180 - alpha - beta;
+            if (gamma <= 0) return;
+            const ratio = alphaSide / Math.sin(degToRad(alpha));
+            const sol = {};
+            sol[oppositeSide] = alphaSide;
+            sol[oppositeAngle] = alpha;
+            sol[betaSideName] = betaSide;
+            sol[betaAngleName] = beta;
+            const gammaSideName = sides.find(side => side !== oppositeSide && side !== betaSideName);
+            const gammaAngleName = angles[gammaSideName];
+            sol[gammaAngleName] = gamma;
+            sol[gammaSideName] = ratio * Math.sin(degToRad(gamma));
+            sol.note = betaOptions.length > 1 ? "SSA can have two possible triangles. Showing one valid solution." : "Solved from two sides and a non-included angle.";
+            results.push(sol);
+          });
+        }
+      }
+      return results;
+    }
+
+    function solveTriangleFromKnown(known) {
+      const sideCount = [known.a, known.b, known.c].filter(Number.isFinite).length;
+      const angleCount = [known.A, known.B, known.C].filter(Number.isFinite).length;
+      if (sideCount + angleCount < 3) return [];
+      if (sideCount === 0) return [];
+      if (sideCount === 3) return solveFromSSS(known.a, known.b, known.c).filter(validateSolvedTriangle);
+      if (angleCount >= 2 && sideCount >= 1) return solveFromAASorASA(known).filter(validateSolvedTriangle);
+      if (sideCount === 2 && angleCount === 1) {
+        const sas = solveFromSAS(known).filter(validateSolvedTriangle);
+        if (sas.length) return sas;
+        return solveFromSSA(known).filter(validateSolvedTriangle);
+      }
+      return [];
+    }
+
+    function triangleSolutionMatchesKnown(sol, known) {
+      return Object.keys(known).every(key => {
+        const allowed = key === key.toUpperCase()
+          ? Math.max(0.1, Math.abs(known[key]) * 0.001)
+          : Math.max(0.01, Math.abs(known[key]) * 0.001);
+        return Math.abs(sol[key] - known[key]) <= allowed;
+      });
+    }
+
+    function solveTriangleUsingManualValues(known) {
+      const keys = Object.keys(known);
+      if (keys.length < 3) return null;
+      const preferredCombos = triangleCombinations(keys, 3).sort((a, b) => {
+        if (!latestTriangleEdit) return 0;
+        const aHas = a.includes(latestTriangleEdit) ? 1 : 0;
+        const bHas = b.includes(latestTriangleEdit) ? 1 : 0;
+        return bHas - aHas;
+      });
+      for (const combo of preferredCombos) {
+        const partial = {};
+        combo.forEach(key => partial[key] = known[key]);
+        const candidates = solveTriangleFromKnown(partial);
+        for (const candidate of candidates) {
+          if (triangleSolutionMatchesKnown(candidate, known)) {
+            candidate.alternateCount = candidates.length - 1;
+            return candidate;
+          }
+        }
+      }
+      return null;
+    }
+
+
+    function triangleLabelValue(key, sol) {
+      const manual = readManualTriangleValues();
+      const value = sol && Number.isFinite(sol[key]) ? sol[key] : manual[key];
+      if (!Number.isFinite(value)) return key;
+      return key === key.toUpperCase() ? `${key}=${fmt(value)}°` : `${key}=${fmt(value)}`;
+    }
+
+    function updateTriangleSvg(sol) {
+      const defaultPoints = { A: { x: 90, y: 300 }, B: { x: 670, y: 300 }, C: { x: 455, y: 80 } };
+      let pts = defaultPoints;
+      if (validateSolvedTriangle(sol)) {
+        const a = sol.a, b = sol.b, c = sol.c;
+        const rawA = { x: 0, y: 0 };
+        const rawB = { x: c, y: 0 };
+        const cx = (b*b + c*c - a*a) / (2*c);
+        const cy = Math.sqrt(Math.max(0, b*b - cx*cx));
+        const rawC = { x: cx, y: cy };
+        const raw = [rawA, rawB, rawC];
+        const minX = Math.min(...raw.map(p => p.x));
+        const maxX = Math.max(...raw.map(p => p.x));
+        const minY = Math.min(...raw.map(p => p.y));
+        const maxY = Math.max(...raw.map(p => p.y));
+        const width = 760;
+        const height = 380;
+        const labelSafeMargin = 100;
+        const spanX = Math.max(0.0001, maxX - minX);
+        const spanY = Math.max(0.0001, maxY - minY);
+        const scale = Math.min((width - labelSafeMargin * 2) / spanX, (height - labelSafeMargin * 2) / spanY);
+        const scaledWidth = spanX * scale;
+        const scaledHeight = spanY * scale;
+        const centeredLeft = (width - scaledWidth) / 2;
+        const centeredBottom = (height + scaledHeight) / 2;
+        function mapPoint(p) {
+          return {
+            x: centeredLeft + (p.x - minX) * scale,
+            y: centeredBottom - (p.y - minY) * scale
+          };
+        }
+        pts = { A: mapPoint(rawA), B: mapPoint(rawB), C: mapPoint(rawC) };
+      }
+      const shape = document.getElementById("triShape");
+      if (!shape) return;
+      shape.setAttribute("points", `${pts.A.x},${pts.A.y} ${pts.B.x},${pts.B.y} ${pts.C.x},${pts.C.y} ${pts.A.x},${pts.A.y}`);
+      function setText(id, x, y, text) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.setAttribute("x", x);
+        el.setAttribute("y", y);
+        el.textContent = text;
+      }
+      const center = { x: (pts.A.x + pts.B.x + pts.C.x) / 3, y: (pts.A.y + pts.B.y + pts.C.y) / 3 };
+      function offsetFromCenter(p, amount) {
+        const dx = p.x - center.x;
+        const dy = p.y - center.y;
+        const len = Math.sqrt(dx*dx + dy*dy) || 1;
+        return { x: p.x + dx / len * amount, y: p.y + dy / len * amount };
+      }
+      const va = offsetFromCenter(pts.A, 42);
+      const vb = offsetFromCenter(pts.B, 42);
+      const vc = offsetFromCenter(pts.C, 42);
+      setText("triVertexA", va.x, va.y, triangleLabelValue("A", sol));
+      setText("triVertexB", vb.x, vb.y, triangleLabelValue("B", sol));
+      setText("triVertexC", vc.x, vc.y, triangleLabelValue("C", sol));
+      function sideLabel(p1, p2, id, key) {
+        const mid = { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2 };
+        const away = offsetFromCenter(mid, 32);
+        setText(id, away.x, away.y, triangleLabelValue(key, sol));
+      }
+      sideLabel(pts.B, pts.C, "triSideA", "a");
+      sideLabel(pts.A, pts.C, "triSideB", "b");
+      sideLabel(pts.A, pts.B, "triSideC", "c");
+    }
+
+    function updateTriangleAutoSolve() {
+      const known = readManualTriangleValues();
+      const suppliedCount = Object.keys(known).length;
+      const status = document.getElementById("triangleStatus");
+      const result = document.getElementById("triangleResult");
+      triInputElements().forEach(input => {
+        if (input.dataset.manual === "true") markTriangleField(input, "supplied");
+      });
+      if (suppliedCount < 3) {
+        const need = 3 - suppliedCount;
+        status.className = "triangle-status";
+        status.textContent = `Need ${need} more supplied value${need === 1 ? "" : "s"} to solve.`;
+        result.textContent = "Blue fields are values you typed. Green fields are calculated values.";
+        updateTriangleSvg(null);
+        return;
+      }
+      const solution = solveTriangleUsingManualValues(known);
+      if (!solution) {
+        status.className = "triangle-status bad";
+        status.textContent = "Could not solve from those values. Check for invalid or conflicting sides/angles.";
+        result.textContent = "Tip: Use 3 values total, including at least one side. If you supplied extra values, clear any that may conflict.";
+        updateTriangleSvg(null);
+        return;
+      }
+      ["a", "b", "c", "A", "B", "C"].forEach(key => {
+        const input = document.getElementById(triangleKeysToIds[key]);
+        if (!input) return;
+        if (input.dataset.manual === "true") {
+          markTriangleField(input, "supplied");
+        } else {
+          input.value = fmt(solution[key]);
+          markTriangleField(input, "computed");
+        }
+      });
+      const ambiguous = solution.alternateCount > 0 ? " This SSA setup may have another possible triangle." : "";
+      status.className = "triangle-status good";
+      status.textContent = `${solution.note || "Triangle solved."}${ambiguous}`;
+      const perimeter = solution.a + solution.b + solution.c;
+      const s = perimeter / 2;
+      const area = Math.sqrt(Math.max(0, s * (s - solution.a) * (s - solution.b) * (s - solution.c)));
+      result.innerHTML = `<div class="triangle-result-grid">
+          <div class="triangle-result-tile">a = ${fmt(solution.a)}</div>
+          <div class="triangle-result-tile">b = ${fmt(solution.b)}</div>
+          <div class="triangle-result-tile">c = ${fmt(solution.c)}</div>
+          <div class="triangle-result-tile">A = ${fmt(solution.A)}°</div>
+          <div class="triangle-result-tile">B = ${fmt(solution.B)}°</div>
+          <div class="triangle-result-tile">C = ${fmt(solution.C)}°</div>
+          <div class="triangle-result-tile">Area = ${fmt(area)}</div>
+          <div class="triangle-result-tile">Perimeter = ${fmt(perimeter)}</div>
+          <div class="triangle-result-tile">Typed = ${suppliedCount}</div>
+        </div>`;
+      updateTriangleSvg(solution);
+    }
+
+    function solveTriangle() {
+      updateTriangleAutoSolve();
+    }
+
+    function clearTriangle() {
+      triInputElements().forEach(input => {
+        input.value = "";
+        input.dataset.manual = "false";
+        markTriangleField(input, null);
+      });
+      latestTriangleEdit = null;
+      document.getElementById("triangleStatus").className = "triangle-status";
+      document.getElementById("triangleStatus").textContent = "Need 3 supplied values to solve.";
+      document.getElementById("triangleResult").textContent = "Blue fields are values you typed. Green fields are calculated values.";
+      updateTriangleSvg(null);
+    }
+
+    function initTriangleAutoSolve() {
+      triInputElements().forEach(input => {
+        input.dataset.manual = "false";
+        input.addEventListener("input", () => {
+          latestTriangleEdit = triangleFieldMap[input.id];
+          triInputElements().forEach(other => {
+            if (other !== input && other.dataset.manual !== "true") {
+              other.value = "";
+              markTriangleField(other, null);
+            }
+          });
+          if (input.value.trim() === "") {
+            input.dataset.manual = "false";
+            markTriangleField(input, null);
+          } else {
+            input.dataset.manual = "true";
+            markTriangleField(input, "supplied");
+          }
+          updateTriangleAutoSolve();
+        });
+      });
+      updateTriangleSvg(null);
+    }
+
+    initTriangleAutoSolve();
+
+    function generateLineEquation() {
+      const x1=num("x1"), y1=num("y1"), x2=num("x2"), y2=num("y2");
+      const result=document.getElementById("lineResult");
+      if (![x1,y1,x2,y2].every(Number.isFinite)) { result.textContent="Enter valid point values."; return; }
+      if (x1 === x2) { result.innerHTML = `<strong>Vertical line</strong>\nx = ${fmt(x1)}\nSlope is undefined.`; return; }
+      const m=(y2-y1)/(x2-x1), b=y1-m*x1, sign=b>=0?"+":"-";
+      result.innerHTML = `<strong>Slope m</strong> = ${fmt(m)}\n<strong>Y-intercept b</strong> = ${fmt(b)}\n\n<strong>Equation</strong>\ny = ${fmt(m)}x ${sign} ${fmt(Math.abs(b))}`;
+    }
+    function solveQuadratic() {
+      const a=num("quadA"), b=num("quadB"), c=num("quadC"), result=document.getElementById("quadraticResult");
+      if (![a,b,c].every(Number.isFinite) || a===0) { result.textContent="Enter valid a, b, c values. a cannot be 0."; return; }
+      const disc=b*b-4*a*c;
+      if (disc>0) { const x1=(-b+Math.sqrt(disc))/(2*a), x2=(-b-Math.sqrt(disc))/(2*a); result.innerHTML=`<strong>Discriminant</strong> = ${fmt(disc)}\n<strong>x₁</strong> = ${fmt(x1)}\n<strong>x₂</strong> = ${fmt(x2)}`; }
+      else if (disc===0) { const x=-b/(2*a); result.innerHTML=`<strong>Discriminant</strong> = 0\n<strong>x</strong> = ${fmt(x)}`; }
+      else { const real=-b/(2*a), imag=Math.sqrt(Math.abs(disc))/(2*a); result.innerHTML=`<strong>Discriminant</strong> = ${fmt(disc)}\n<strong>x₁</strong> = ${fmt(real)} + ${fmt(Math.abs(imag))}i\n<strong>x₂</strong> = ${fmt(real)} - ${fmt(Math.abs(imag))}i`; }
+    }
+    function calcPercent() {
+      const value = num("percentValue"), percent = num("percentAmount");
+      const from = num("percentFrom"), to = num("percentTo");
+      const result = document.getElementById("percentResult");
+      let lines = [];
+
+      if (Number.isFinite(value) && Number.isFinite(percent)) {
+        const part = value * percent / 100;
+        lines.push(`<strong>${fmt(percent)}% of ${fmt(value)}</strong> = ${fmt(part)}`);
+        lines.push(`${fmt(value)} + ${fmt(percent)}% = ${fmt(value + part)}`);
+        lines.push(`${fmt(value)} - ${fmt(percent)}% = ${fmt(value - part)}`);
+      }
+
+      if (Number.isFinite(from) && Number.isFinite(to) && from !== 0) {
+        const change = ((to - from) / from) * 100;
+        lines.push(`
+<strong>Percent Change</strong>`);
+        lines.push(`${fmt(from)} → ${fmt(to)} = ${fmt(change)}%`);
+      }
+
+      if (lines.length === 0) {
+        result.textContent = "Enter value/percent, or enter From/To to compare two numbers.";
+        return;
+      }
+
+      result.innerHTML = lines.join("\n");
+    }
+
+    function calcCircle() {
+      const known = document.getElementById("circleKnown").value;
+      const value = num("circleValue");
+      const angle = num("circleAngle");
+      const chordDistance = num("circleChordDistance");
+      const result = document.getElementById("circleResult");
+
+      if (!Number.isFinite(value) || value <= 0) {
+        result.textContent = "Enter a positive circle value.";
+        return;
+      }
+
+      let r;
+      if (known === "radius") r = value;
+      if (known === "diameter") r = value / 2;
+      if (known === "circumference") r = value / (2 * Math.PI);
+      if (known === "area") r = Math.sqrt(value / Math.PI);
+
+      const diameter = 2 * r;
+      const circumference = 2 * Math.PI * r;
+      const area = Math.PI * r * r;
+      const semicircleArea = area / 2;
+      const quarterArea = area / 4;
+
+      let lines = [
+        `<strong>Radius</strong> = ${fmt(r)}`,
+        `<strong>Diameter</strong> = ${fmt(diameter)}`,
+        `<strong>Circumference</strong> = ${fmt(circumference)}`,
+        `<strong>Area</strong> = ${fmt(area)}`,
+        `<strong>Semi-circle area</strong> = ${fmt(semicircleArea)}`,
+        `<strong>Quarter-circle area</strong> = ${fmt(quarterArea)}`
+      ];
+
+      if (Number.isFinite(angle) && angle > 0) {
+        const thetaRad = degToRad(angle);
+        const arcLength = circumference * angle / 360;
+        const sectorArea = area * angle / 360;
+        const chordLength = 2 * r * Math.sin(thetaRad / 2);
+        const segmentArea = (r * r / 2) * (thetaRad - Math.sin(thetaRad));
+        lines.push(`
+<strong>For ${fmt(angle)}° angle</strong>`);
+        lines.push(`Arc length = ${fmt(arcLength)}`);
+        lines.push(`Sector area = ${fmt(sectorArea)}`);
+        lines.push(`Chord length = ${fmt(chordLength)}`);
+        lines.push(`Circular segment area = ${fmt(segmentArea)}`);
+      }
+
+      if (Number.isFinite(chordDistance) && chordDistance >= 0) {
+        if (chordDistance > r) {
+          lines.push(`
+<strong>Chord distance</strong>: distance from center is larger than radius, so no chord exists.`);
+        } else {
+          const chordLengthFromDistance = 2 * Math.sqrt(r*r - chordDistance*chordDistance);
+          lines.push(`
+<strong>Chord from distance ${fmt(chordDistance)}</strong>`);
+          lines.push(`Chord length = ${fmt(chordLengthFromDistance)}`);
+        }
+      }
+
+      result.innerHTML = lines.join("\n");
+    }
+
+    const unitData = {
+      length:{inch:0.0254,foot:0.3048,yard:0.9144,mile:1609.344,millimeter:0.001,centimeter:0.01,meter:1,kilometer:1000},
+      area:{"square inch":0.00064516,"square foot":0.09290304,"square yard":0.83612736,acre:4046.8564224,"square meter":1,hectare:10000},
+      volume:{"fluid ounce":0.0000295735,cup:0.000236588,pint:0.000473176,quart:0.000946353,gallon:0.00378541,"cubic inch":0.0000163871,"cubic foot":0.0283168,liter:0.001,milliliter:0.000001,"cubic meter":1},
+      pressure:{psi:6894.757293,psf:47.880258,pascal:1,kPa:1000,bar:100000,atm:101325,"inH₂O":249.0889,"inHg":3386.389},
+      flow:{GPM:0.0000630902,CFM:0.00047194745,"ft³/s":0.0283168,"m³/s":1,LPM:0.0000166667,"m³/hr":0.000277778},
+      mass:{ounce:0.0283495,pound:0.45359237,ton:907.18474,gram:0.001,kilogram:1}
+    };
+    function populateUnits() { const category=document.getElementById("unitCategory").value, from=document.getElementById("unitFrom"), to=document.getElementById("unitTo"); from.innerHTML=""; to.innerHTML=""; const units=category==="temperature"?["Fahrenheit","Celsius","Kelvin","Rankine"]:Object.keys(unitData[category]); units.forEach(unit=>{from.add(new Option(unit,unit)); to.add(new Option(unit,unit));}); if (units.length>1) to.selectedIndex=1; }
+    function tempToC(value,unit) { if (unit==="Fahrenheit") return (value-32)*5/9; if (unit==="Kelvin") return value-273.15; if (unit==="Rankine") return (value-491.67)*5/9; return value; }
+    function cToTemp(value,unit) { if (unit==="Fahrenheit") return value*9/5+32; if (unit==="Kelvin") return value+273.15; if (unit==="Rankine") return (value+273.15)*9/5; return value; }
+    function convertUnit() { const category=document.getElementById("unitCategory").value, value=num("unitValue"), from=document.getElementById("unitFrom").value, to=document.getElementById("unitTo").value, result=document.getElementById("unitResult"); if (!Number.isFinite(value)) { result.textContent="Enter a valid value."; return; } const output=category==="temperature"?cToTemp(tempToC(value,from),to):value*unitData[category][from]/unitData[category][to]; result.innerHTML=`<strong>${fmt(value)} ${from}</strong> = <strong>${fmt(output)} ${to}</strong>`; }
+    function swapUnits() { const from=document.getElementById("unitFrom"), to=document.getElementById("unitTo"), old=from.value; from.value=to.value; to.value=old; convertUnit(); }
+
+    function calcFlow() { const K=num("flowK"), P=num("flowP"), dP=num("flowDP"), T=num("flowT"), result=document.getElementById("flowResult"); if (![K,P,dP,T].every(Number.isFinite)) { result.textContent="Enter K, P, ΔP, and T."; return; } const inside=((P+14.7)*dP)/(T+460); if (inside<0 || T<=-460) { result.textContent="Invalid input. Check pressure, differential pressure, and temperature."; return; } const flow=K*Math.sqrt(inside); result.innerHTML=`<strong>Flow</strong> = ${fmt(flow)}\n\nUsing:\nK = ${fmt(K)}\nP + 14.7 = ${fmt(P+14.7)}\nΔP = ${fmt(dP)}\nT + 460 = ${fmt(T+460)}`; }
+
+
+    // GRAPHING CALCULATOR
+    const graphColors = ["#ff3b24", "#198cff", "#1c982f", "#9948d8"];
+    let graphTraceMode = null;
+    let graphCompiled = [];
+    let graphLastState = null;
+    let graphTracePoint = null;
+    const graphPanState = {
+      activePointers: new Map(),
+      mousePanning: false,
+      lastX: 0,
+      lastY: 0,
+      panStartX: 0,
+      panStartY: 0,
+      panAxis: null,
+      pinchStartDistance: null,
+      pinchStartDeltaX: null,
+      pinchStartDeltaY: null,
+      pinchStartBounds: null,
+      pinchStartCenterGraph: null,
+      pinchStartCenterPx: null
+    };
+
+    function graphInput(id) { return document.getElementById(id); }
+
+    function graphValue(id, fallback) {
+      const el = graphInput(id);
+      const value = el ? parseFloat(el.value) : NaN;
+      return Number.isFinite(value) ? value : fallback;
+    }
+
+    function niceGraphStep(rawStep) {
+      if (!Number.isFinite(rawStep) || rawStep <= 0) return 1;
+      const power = Math.pow(10, Math.floor(Math.log10(rawStep)));
+      const normalized = rawStep / power;
+      if (normalized < 1.5) return 1 * power;
+      if (normalized < 3) return 2 * power;
+      if (normalized < 7) return 5 * power;
+      return 10 * power;
+    }
+
+    function normalizeGraphExpression(expression) {
+      let expr = String(expression || "").trim();
+      if (!expr) throw new Error("Empty expression.");
+      expr = expr.replace(/^y\s*=\s*/i, "");
+      expr = expr.replace(/π/g, "pi");
+      expr = expr.replace(/\^/g, "**");
+      expr = expr.replace(/\s+/g, "");
+
+      const allowedWords = ["x", "sin", "cos", "tan", "asin", "acos", "atan", "sqrt", "abs", "ln", "log", "exp", "pi", "e", "min", "max"];
+      const words = expr.match(/[a-zA-Z]+/g) || [];
+      for (const word of words) {
+        if (!allowedWords.includes(word)) throw new Error("Unknown word: " + word);
+      }
+      if (!/^[0-9a-zA-Z+\-*/().,]+$/.test(expr)) throw new Error("Invalid character in expression.");
+
+      expr = expr.replace(/(\d|\)|x|pi|e)(?=(x|pi|e|sin|cos|tan|asin|acos|atan|sqrt|abs|ln|log|exp|min|max|\())/g, "$1*");
+      expr = expr.replace(/(x|pi|e|\))(?=\d)/g, "$1*");
+      return expr;
+    }
+
+    function compileGraphExpression(expression) {
+      const expr = normalizeGraphExpression(expression);
+      const fn = Function(
+        "x", "sin", "cos", "tan", "asin", "acos", "atan", "sqrt", "abs", "ln", "log", "exp", "pi", "e", "min", "max",
+        `"use strict"; return (${expr});`
+      );
+      return function(x) {
+        const value = fn(x, Math.sin, Math.cos, Math.tan, Math.asin, Math.acos, Math.atan, Math.sqrt, Math.abs, Math.log, Math.log10 || ((v) => Math.log(v) / Math.LN10), Math.exp, Math.PI, Math.E, Math.min, Math.max);
+        return Number.isFinite(value) ? value : NaN;
+      };
+    }
+
+    function getGraphBounds() {
+      let xMin = graphValue("graphXMin", -180);
+      let xMax = graphValue("graphXMax", 180);
+      let yMin = graphValue("graphYMin", -2);
+      let yMax = graphValue("graphYMax", 2);
+      if (xMin === xMax) xMax = xMin + 1;
+      if (yMin === yMax) yMax = yMin + 1;
+      if (xMin > xMax) [xMin, xMax] = [xMax, xMin];
+      if (yMin > yMax) [yMin, yMax] = [yMax, yMin];
+      return { xMin, xMax, yMin, yMax };
+    }
+
+    function formatGraphBound(value) {
+      if (!Number.isFinite(value)) return "0";
+      if (Math.abs(value) < 1e-12) return "0";
+      return Number(value.toPrecision(12)).toString();
+    }
+
+    function setGraphBounds(bounds, shouldPlot = true) {
+      let { xMin, xMax, yMin, yMax } = bounds;
+      if (![xMin, xMax, yMin, yMax].every(Number.isFinite)) return;
+
+      const minSpan = 1e-9;
+      if (Math.abs(xMax - xMin) < minSpan) {
+        const mid = (xMin + xMax) / 2;
+        xMin = mid - 0.5;
+        xMax = mid + 0.5;
+      }
+      if (Math.abs(yMax - yMin) < minSpan) {
+        const mid = (yMin + yMax) / 2;
+        yMin = mid - 0.5;
+        yMax = mid + 0.5;
+      }
+
+      graphInput("graphXMin").value = formatGraphBound(xMin);
+      graphInput("graphXMax").value = formatGraphBound(xMax);
+      graphInput("graphYMin").value = formatGraphBound(yMin);
+      graphInput("graphYMax").value = formatGraphBound(yMax);
+
+      if (shouldPlot) plotGraph();
+    }
+
+
+    function getLockedGraphPanDeltas(deltaX, deltaY) {
+      if (graphPanState.panAxis === "x") return { deltaX, deltaY: 0 };
+      if (graphPanState.panAxis === "y") return { deltaX: 0, deltaY };
+      return { deltaX, deltaY };
+    }
+
+    function panGraphByPixels(deltaX, deltaY, pixelWidth, pixelHeight) {
+      const bounds = getGraphBounds();
+      const spanX = bounds.xMax - bounds.xMin;
+      const spanY = bounds.yMax - bounds.yMin;
+
+      // Axis-lock mostly vertical or mostly horizontal pans. This prevents tiny
+      // finger/mouse jitter from changing the visible x-domain during a vertical
+      // pan, which also keeps root/min/max searches stable when you only move
+      // the graph up or down.
+      const absX = Math.abs(deltaX);
+      const absY = Math.abs(deltaY);
+      if (absY > absX * 2.5) deltaX = 0;
+      if (absX > absY * 2.5) deltaY = 0;
+
+      const moveX = -deltaX / pixelWidth * spanX;
+      const moveY = deltaY / pixelHeight * spanY;
+      graphTracePoint = null;
+      setGraphBounds({
+        xMin: bounds.xMin + moveX,
+        xMax: bounds.xMax + moveX,
+        yMin: bounds.yMin + moveY,
+        yMax: bounds.yMax + moveY
+      });
+    }
+
+    function zoomGraphAtPixelByAxis(pixelX, pixelY, zoomFactorX, zoomFactorY, pixelWidth, pixelHeight) {
+      const bounds = getGraphBounds();
+      const spanX = bounds.xMax - bounds.xMin;
+      const spanY = bounds.yMax - bounds.yMin;
+      const anchorX = bounds.xMin + pixelX / pixelWidth * spanX;
+      const anchorY = bounds.yMin + (pixelHeight - pixelY) / pixelHeight * spanY;
+      const newSpanX = spanX * zoomFactorX;
+      const newSpanY = spanY * zoomFactorY;
+
+      graphTracePoint = null;
+      setGraphBounds({
+        xMin: anchorX - pixelX / pixelWidth * newSpanX,
+        xMax: anchorX + (1 - pixelX / pixelWidth) * newSpanX,
+        yMin: anchorY - (pixelHeight - pixelY) / pixelHeight * newSpanY,
+        yMax: anchorY + pixelY / pixelHeight * newSpanY
+      });
+    }
+
+    function zoomGraphAtPixel(pixelX, pixelY, zoomFactor, pixelWidth, pixelHeight) {
+      zoomGraphAtPixelByAxis(pixelX, pixelY, zoomFactor, zoomFactor, pixelWidth, pixelHeight);
+    }
+
+    function getGraphFunctions() {
+      const expressions = ["graphY1", "graphY2", "graphY3", "graphY4"];
+      const enabled = ["graphOn1", "graphOn2", "graphOn3", "graphOn4"];
+      const funcs = [];
+      const errors = [];
+      expressions.forEach((id, index) => {
+        const exprEl = graphInput(id);
+        const onEl = graphInput(enabled[index]);
+        const expr = exprEl ? exprEl.value.trim() : "";
+        if (!expr || (onEl && !onEl.checked)) return;
+        try {
+          funcs.push({ index, name: `y${index + 1}`, expr, fn: compileGraphExpression(expr), color: graphColors[index] });
+        } catch (err) {
+          errors.push(`y${index + 1}: ${err.message}`);
+        }
+      });
+      return { funcs, errors };
+    }
+
+    function graphMappers(bounds, width, height) {
+      return {
+        toPxX: x => (x - bounds.xMin) / (bounds.xMax - bounds.xMin) * width,
+        toPxY: y => height - (y - bounds.yMin) / (bounds.yMax - bounds.yMin) * height,
+        fromPxX: px => bounds.xMin + px / width * (bounds.xMax - bounds.xMin),
+        fromPxY: py => bounds.yMin + (height - py) / height * (bounds.yMax - bounds.yMin)
+      };
+    }
+
+    function prepareGraphCanvas() {
+      const canvas = graphInput("graphCanvas");
+      if (!canvas) return null;
+      const rect = canvas.getBoundingClientRect();
+      const cssWidth = Math.max(320, rect.width || canvas.clientWidth || 700);
+      const cssHeight = Math.max(320, rect.height || canvas.clientHeight || 520);
+      const dpr = window.devicePixelRatio || 1;
+      const pixelWidth = Math.round(cssWidth * dpr);
+      const pixelHeight = Math.round(cssHeight * dpr);
+      if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
+        canvas.width = pixelWidth;
+        canvas.height = pixelHeight;
+      }
+      const ctx = canvas.getContext("2d");
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { canvas, ctx, width: cssWidth, height: cssHeight };
+    }
+
+    function drawGraphGrid(ctx, width, height, bounds, map) {
+      ctx.clearRect(0, 0, width, height);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, width, height);
+
+      const xMajor = niceGraphStep((bounds.xMax - bounds.xMin) / 8);
+      const yMajor = niceGraphStep((bounds.yMax - bounds.yMin) / 8);
+      const xMinor = xMajor / 5;
+      const yMinor = yMajor / 5;
+
+      function drawVerticalGrid(step, color, lineWidth) {
+        const start = Math.ceil(bounds.xMin / step) * step;
+        ctx.strokeStyle = color;
+        ctx.lineWidth = lineWidth;
+        for (let x = start; x <= bounds.xMax + step * 0.001; x += step) {
+          const px = map.toPxX(x);
+          ctx.beginPath();
+          ctx.moveTo(px, 0);
+          ctx.lineTo(px, height);
+          ctx.stroke();
+        }
+      }
+
+      function drawHorizontalGrid(step, color, lineWidth) {
+        const start = Math.ceil(bounds.yMin / step) * step;
+        ctx.strokeStyle = color;
+        ctx.lineWidth = lineWidth;
+        for (let y = start; y <= bounds.yMax + step * 0.001; y += step) {
+          const py = map.toPxY(y);
+          ctx.beginPath();
+          ctx.moveTo(0, py);
+          ctx.lineTo(width, py);
+          ctx.stroke();
+        }
+      }
+
+      drawVerticalGrid(xMinor, "#eeeeee", 1);
+      drawHorizontalGrid(yMinor, "#eeeeee", 1);
+      drawVerticalGrid(xMajor, "#d5d5d5", 1.2);
+      drawHorizontalGrid(yMajor, "#d5d5d5", 1.2);
+
+      ctx.strokeStyle = "#111111";
+      ctx.lineWidth = 2;
+      if (bounds.xMin <= 0 && bounds.xMax >= 0) {
+        const x0 = map.toPxX(0);
+        ctx.beginPath(); ctx.moveTo(x0, 0); ctx.lineTo(x0, height); ctx.stroke();
+      }
+      if (bounds.yMin <= 0 && bounds.yMax >= 0) {
+        const y0 = map.toPxY(0);
+        ctx.beginPath(); ctx.moveTo(0, y0); ctx.lineTo(width, y0); ctx.stroke();
+      }
+
+      ctx.fillStyle = "#111111";
+      ctx.font = "14px Arial";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "top";
+      const xLabelY = bounds.yMin <= 0 && bounds.yMax >= 0 ? Math.min(height - 22, Math.max(4, map.toPxY(0) + 4)) : height - 22;
+      for (let x = Math.ceil(bounds.xMin / xMajor) * xMajor; x <= bounds.xMax + xMajor * 0.001; x += xMajor) {
+        if (Math.abs(x) < xMajor * 0.001) continue;
+        const px = map.toPxX(x);
+        ctx.fillText(fmt(x), px, xLabelY);
+      }
+
+      ctx.textAlign = "right";
+      ctx.textBaseline = "middle";
+      const yLabelX = bounds.xMin <= 0 && bounds.xMax >= 0 ? Math.min(width - 6, Math.max(38, map.toPxX(0) - 8)) : 38;
+      for (let y = Math.ceil(bounds.yMin / yMajor) * yMajor; y <= bounds.yMax + yMajor * 0.001; y += yMajor) {
+        if (Math.abs(y) < yMajor * 0.001) continue;
+        const py = map.toPxY(y);
+        ctx.fillText(fmt(y), yLabelX, py);
+      }
+    }
+
+    function drawGraphFunction(ctx, width, height, bounds, map, graphFunc) {
+      const samples = Math.max(600, Math.floor(width * 2));
+      ctx.strokeStyle = graphFunc.color;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      let drawing = false;
+      let lastPy = null;
+
+      for (let i = 0; i <= samples; i++) {
+        const x = bounds.xMin + (i / samples) * (bounds.xMax - bounds.xMin);
+        const y = graphFunc.fn(x);
+        const px = map.toPxX(x);
+        const py = map.toPxY(y);
+        const valid = Number.isFinite(y) && Math.abs(py) < height * 8;
+        const jump = lastPy !== null && Math.abs(py - lastPy) > height * 2;
+        if (!valid || jump) {
+          drawing = false;
+          lastPy = valid ? py : null;
+          continue;
+        }
+        if (!drawing) {
+          ctx.moveTo(px, py);
+          drawing = true;
+        } else {
+          ctx.lineTo(px, py);
+        }
+        lastPy = py;
+      }
+      ctx.stroke();
+    }
+
+    function drawGraphTrace(ctx, width, height, bounds, map) {
+      if (!graphTracePoint || !graphCompiled.length) return;
+      const x = graphTracePoint.x;
+      const values = [];
+      graphCompiled.forEach(fn => {
+        const y = fn.fn(x);
+        if (Number.isFinite(y)) values.push({ ...fn, y, px: map.toPxX(x), py: map.toPxY(y) });
+      });
+      if (!values.length) return;
+      let chosen = values[0];
+      if (Number.isFinite(graphTracePoint.pointerY)) {
+        chosen = values.reduce((best, item) => Math.abs(item.py - graphTracePoint.pointerY) < Math.abs(best.py - graphTracePoint.pointerY) ? item : best, values[0]);
+      }
+      ctx.strokeStyle = "rgba(0,0,0,0.45)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(chosen.px, 0); ctx.lineTo(chosen.px, height); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, chosen.py); ctx.lineTo(width, chosen.py); ctx.stroke();
+      ctx.fillStyle = chosen.color;
+      ctx.beginPath(); ctx.arc(chosen.px, chosen.py, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,0.92)";
+      ctx.strokeStyle = "#222";
+      ctx.lineWidth = 1;
+      const boxX = Math.min(width - 245, Math.max(8, chosen.px + 10));
+      const boxY = Math.min(height - 58, Math.max(8, chosen.py - 48));
+      ctx.fillRect(boxX, boxY, 237, 50);
+      ctx.strokeRect(boxX, boxY, 237, 50);
+      ctx.fillStyle = "#111";
+      ctx.font = "14px Consolas, monospace";
+      ctx.textAlign = "left";
+      ctx.textBaseline = "top";
+      ctx.fillText(`${chosen.name}: x=${fmt(x)}`, boxX + 8, boxY + 8);
+      ctx.fillText(`y=${fmt(chosen.y)}`, boxX + 8, boxY + 28);
+      graphInput("graphInfo").textContent = `${chosen.name}: x=${fmt(x)}, y=${fmt(chosen.y)}`;
+    }
+
+    function plotGraph() {
+      const prep = prepareGraphCanvas();
+      if (!prep) return;
+      const { canvas, ctx, width, height } = prep;
+      const bounds = getGraphBounds();
+      const map = graphMappers(bounds, width, height);
+      const { funcs, errors } = getGraphFunctions();
+      graphCompiled = funcs;
+      graphLastState = { bounds, width, height };
+      drawGraphGrid(ctx, width, height, bounds, map);
+      funcs.forEach(fn => drawGraphFunction(ctx, width, height, bounds, map, fn));
+      drawGraphTrace(ctx, width, height, bounds, map);
+      if (!funcs.length) {
+        graphInput("graphInfo").textContent = errors.length ? errors.join(" | ") : "Enter at least one function to graph.";
+      } else if (errors.length) {
+        graphInput("graphInfo").textContent = `Graphed ${funcs.length} function(s). Errors: ${errors.join(" | ")}`;
+      } else if (!graphTracePoint) {
+        graphInput("graphInfo").textContent = `Graphed ${funcs.length} function(s).`;
+      }
+      return { canvas, ctx, bounds, map, funcs, width, height };
+    }
+
+    function clearGraphEquations() {
+      ["graphY1", "graphY2", "graphY3", "graphY4"].forEach(id => graphInput(id).value = "");
+      graphTracePoint = null;
+      plotGraph();
+    }
+
+    function openGraphOptions() { graphInput("graphOptionsModal").classList.add("show"); }
+    function closeGraphOptions() { graphInput("graphOptionsModal").classList.remove("show"); }
+
+    function setGraphTraceMode(mode) {
+      graphTraceMode = mode;
+      graphTracePoint = null;
+      closeGraphOptions();
+      plotGraph();
+      const snapText = mode === "snap" ? ` with Δx=${fmt(graphValue("graphSnapStep", 10))}` : "";
+      graphInput("graphInfo").textContent = `Trace mode is on${snapText}. Tap or drag on the graph. Use Options > Stop tracing when done.`;
+    }
+
+    function stopGraphTrace() {
+      graphTraceMode = null;
+      graphTracePoint = null;
+      closeGraphOptions();
+      plotGraph();
+      graphInput("graphInfo").textContent = "Trace mode is off. Drag to pan the graph again.";
+    }
+
+    function resetGraphBounds() {
+      graphInput("graphXMin").value = -180;
+      graphInput("graphXMax").value = 180;
+      graphInput("graphYMin").value = -2;
+      graphInput("graphYMax").value = 2;
+      graphTracePoint = null;
+      closeGraphOptions();
+      plotGraph();
+    }
+
+    function sampleGraphFunction(fn, bounds, samples) {
+      const points = [];
+      for (let i = 0; i <= samples; i++) {
+        const x = bounds.xMin + i / samples * (bounds.xMax - bounds.xMin);
+        const y = fn(x);
+        points.push({ x, y });
+      }
+      return points;
+    }
+
+    function bisectGraphRoot(fn, a, b) {
+      let fa = fn(a), fb = fn(b);
+      if (!Number.isFinite(fa) || !Number.isFinite(fb)) return NaN;
+      for (let i = 0; i < 48; i++) {
+        const mid = (a + b) / 2;
+        const fm = fn(mid);
+        if (!Number.isFinite(fm)) return NaN;
+        if (Math.abs(fm) < 1e-10) return mid;
+        if (fa * fm <= 0) { b = mid; fb = fm; }
+        else { a = mid; fa = fm; }
+      }
+      return (a + b) / 2;
+    }
+
+    function uniqueGraphXs(items, tolerance) {
+      const sorted = items.filter(Number.isFinite).sort((a, b) => a - b);
+      const out = [];
+      sorted.forEach(x => {
+        if (!out.length || Math.abs(x - out[out.length - 1]) > tolerance) out.push(x);
+      });
+      return out;
+    }
+
+    function findGraphRoots() {
+      closeGraphOptions();
+      const state = plotGraph();
+      if (!state || !state.funcs.length) return;
+      const { bounds, funcs } = state;
+      const samples = 1600;
+      const tol = (bounds.xMax - bounds.xMin) / samples * 3;
+      const lines = [];
+
+      funcs.forEach(g => {
+        const pts = sampleGraphFunction(g.fn, bounds, samples);
+        const roots = [];
+        for (let i = 1; i < pts.length; i++) {
+          const p0 = pts[i - 1], p1 = pts[i];
+          if (!Number.isFinite(p0.y) || !Number.isFinite(p1.y)) continue;
+          if (Math.abs(p0.y) < 1e-8) roots.push(p0.x);
+          if (p0.y * p1.y < 0) roots.push(bisectGraphRoot(g.fn, p0.x, p1.x));
+        }
+        const unique = uniqueGraphXs(roots, tol).slice(0, 16);
+        lines.push(`${g.name} roots: ${unique.length ? unique.map(x => `x=${fmt(x)}`).join(", ") : "none found in bounds"}`);
+      });
+      graphInput("graphInfo").textContent = lines.join("\n");
+    }
+
+    function findGraphIntersections() {
+      closeGraphOptions();
+      const state = plotGraph();
+      if (!state || state.funcs.length < 2) {
+        graphInput("graphInfo").textContent = "Need at least two graphed functions to find intersections.";
+        return;
+      }
+      const { bounds, funcs } = state;
+      const samples = 1800;
+      const tol = (bounds.xMax - bounds.xMin) / samples * 3;
+      const lines = [];
+      for (let a = 0; a < funcs.length; a++) {
+        for (let b = a + 1; b < funcs.length; b++) {
+          const f1 = funcs[a], f2 = funcs[b];
+          const diff = x => f1.fn(x) - f2.fn(x);
+          const pts = sampleGraphFunction(diff, bounds, samples);
+          const xs = [];
+          for (let i = 1; i < pts.length; i++) {
+            const p0 = pts[i - 1], p1 = pts[i];
+            if (!Number.isFinite(p0.y) || !Number.isFinite(p1.y)) continue;
+            if (Math.abs(p0.y) < 1e-8) xs.push(p0.x);
+            if (p0.y * p1.y < 0) xs.push(bisectGraphRoot(diff, p0.x, p1.x));
+          }
+          const unique = uniqueGraphXs(xs, tol).slice(0, 12);
+          const parts = unique.map(x => `(${fmt(x)}, ${fmt(f1.fn(x))})`);
+          lines.push(`${f1.name} ∩ ${f2.name}: ${parts.length ? parts.join(", ") : "none found in bounds"}`);
+        }
+      }
+      graphInput("graphInfo").textContent = lines.join("\n");
+    }
+
+    function goldenSectionExtremum(fn, left, right, type) {
+      if (!Number.isFinite(left) || !Number.isFinite(right) || left === right) return null;
+      if (left > right) [left, right] = [right, left];
+      const gr = (Math.sqrt(5) - 1) / 2;
+      let x1 = right - gr * (right - left);
+      let x2 = left + gr * (right - left);
+      let y1 = fn(x1);
+      let y2 = fn(x2);
+
+      for (let i = 0; i < 72; i++) {
+        if (!Number.isFinite(y1) || !Number.isFinite(y2)) return null;
+
+        const keepRight = type === "max" ? y1 < y2 : y1 > y2;
+        if (keepRight) {
+          left = x1;
+          x1 = x2;
+          y1 = y2;
+          x2 = left + gr * (right - left);
+          y2 = fn(x2);
+        } else {
+          right = x2;
+          x2 = x1;
+          y2 = y1;
+          x1 = right - gr * (right - left);
+          y1 = fn(x1);
+        }
+      }
+
+      const x = (left + right) / 2;
+      const y = fn(x);
+      return Number.isFinite(y) ? { type, x, y } : null;
+    }
+
+    function findVisibleGraphExtremaForFunction(fn, bounds, samples) {
+      const pts = sampleGraphFunction(fn, bounds, samples);
+      const visible = [];
+      const ySpan = bounds.yMax - bounds.yMin;
+
+      function addPoint(x, y, reason) {
+        if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+        if (y < bounds.yMin - ySpan * 1e-9 || y > bounds.yMax + ySpan * 1e-9) return;
+        visible.push({ x, y, reason });
+      }
+
+      function addBoundaryCrossing(p0, p1, targetY) {
+        const dy = p1.y - p0.y;
+        if (!Number.isFinite(dy) || Math.abs(dy) < 1e-14) return;
+        const t = (targetY - p0.y) / dy;
+        if (t < 0 || t > 1) return;
+        const x = p0.x + (p1.x - p0.x) * t;
+        addPoint(x, targetY, "viewport edge");
+      }
+
+      for (let i = 0; i < pts.length; i++) {
+        const p = pts[i];
+        if (Number.isFinite(p.y) && p.y >= bounds.yMin && p.y <= bounds.yMax) {
+          addPoint(p.x, p.y, "sample");
+        }
+      }
+
+      for (let i = 1; i < pts.length; i++) {
+        const p0 = pts[i - 1], p1 = pts[i];
+        if (!Number.isFinite(p0.y) || !Number.isFinite(p1.y)) continue;
+        if (Math.abs(p1.y - p0.y) > ySpan * 20) continue;
+
+        if ((p0.y < bounds.yMin && p1.y > bounds.yMin) || (p0.y > bounds.yMin && p1.y < bounds.yMin)) {
+          addBoundaryCrossing(p0, p1, bounds.yMin);
+        }
+        if ((p0.y < bounds.yMax && p1.y > bounds.yMax) || (p0.y > bounds.yMax && p1.y < bounds.yMax)) {
+          addBoundaryCrossing(p0, p1, bounds.yMax);
+        }
+      }
+
+      // Add true local turning points, but only when the turning point is inside
+      // the current visible y-range. This keeps the tool focused on the part of
+      // the curve that is actually visible in the graph window.
+      for (let i = 1; i < pts.length - 1; i++) {
+        const p0 = pts[i - 1], p = pts[i], p1 = pts[i + 1];
+        if (!Number.isFinite(p0.y) || !Number.isFinite(p.y) || !Number.isFinite(p1.y)) continue;
+        if (Math.abs(p.y - p0.y) > ySpan * 20 || Math.abs(p1.y - p.y) > ySpan * 20) continue;
+
+        if (p.y >= p0.y && p.y >= p1.y) {
+          const refined = goldenSectionExtremum(fn, p0.x, p1.x, "max");
+          if (refined) addPoint(refined.x, refined.y, "turning point");
+        }
+        if (p.y <= p0.y && p.y <= p1.y) {
+          const refined = goldenSectionExtremum(fn, p0.x, p1.x, "min");
+          if (refined) addPoint(refined.x, refined.y, "turning point");
+        }
+      }
+
+      if (!visible.length) return null;
+
+      const tol = Math.max(1e-10, (bounds.xMax - bounds.xMin) / samples * 2);
+      const unique = [];
+      visible.sort((a, b) => a.x - b.x || a.y - b.y);
+      visible.forEach(point => {
+        const old = unique.find(item => Math.abs(item.x - point.x) < tol && Math.abs(item.y - point.y) < Math.max(1e-10, ySpan * 1e-8));
+        if (!old) unique.push(point);
+      });
+
+      let min = unique[0];
+      let max = unique[0];
+      unique.forEach(point => {
+        if (point.y < min.y) min = point;
+        if (point.y > max.y) max = point;
+      });
+
+      return { min, max, visibleCount: unique.length };
+    }
+
+    function findGraphExtrema() {
+      closeGraphOptions();
+      graphTraceMode = null;
+      graphTracePoint = null;
+      const bounds = getGraphBounds();
+      const { funcs, errors } = getGraphFunctions();
+      plotGraph();
+      if (!funcs.length) {
+        graphInput("graphInfo").textContent = errors.length ? errors.join(" | ") : "Enter at least one function to analyze.";
+        return;
+      }
+
+      const spanX = bounds.xMax - bounds.xMin;
+      const samples = Math.max(2500, Math.min(14000, Math.round(Math.abs(spanX) * 40)));
+      const lines = [];
+
+      funcs.forEach(g => {
+        const visibleExtrema = findVisibleGraphExtremaForFunction(g.fn, bounds, samples);
+        if (!visibleExtrema) {
+          lines.push(`${g.name}: no visible curve inside the current graph window.`);
+          return;
+        }
+
+        const min = visibleExtrema.min;
+        const max = visibleExtrema.max;
+        lines.push(`${g.name} visible low/high: min (${fmt(min.x)}, ${fmt(min.y)}), max (${fmt(max.x)}, ${fmt(max.y)})`);
+      });
+
+      graphInput("graphInfo").textContent = lines.join("\n") + "\nVisible low/high uses only the part of the curve inside the current x and y bounds.";
+    }
+
+    function generateGraphImage() {
+      closeGraphOptions();
+      const state = plotGraph();
+      if (!state) return;
+      const canvas = graphInput("graphCanvas");
+      const link = document.createElement("a");
+      link.download = "graph.png";
+      link.href = canvas.toDataURL("image/png");
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      graphInput("graphInfo").textContent = "Graph image generated as graph.png.";
+    }
+
+    function handleGraphTracePointer(event) {
+      if (!graphTraceMode) return;
+      const canvas = graphInput("graphCanvas");
+      if (!canvas || !graphLastState) return;
+      const rect = canvas.getBoundingClientRect();
+      const bounds = getGraphBounds();
+      const map = graphMappers(bounds, rect.width, rect.height);
+      let x = map.fromPxX(event.clientX - rect.left);
+      if (graphTraceMode === "snap") {
+        const step = Math.abs(graphValue("graphSnapStep", 10)) || 10;
+        x = Math.round(x / step) * step;
+      }
+      graphTracePoint = { x, pointerY: event.clientY - rect.top };
+      plotGraph();
+    }
+
+    function graphPointerRelativeToCanvas(canvas, pointer) {
+      const rect = canvas.getBoundingClientRect();
+      return {
+        x: pointer.clientX - rect.left,
+        y: pointer.clientY - rect.top,
+        width: rect.width,
+        height: rect.height
+      };
+    }
+
+    function graphPointerDistance(p1, p2) {
+      const dx = p2.clientX - p1.clientX;
+      const dy = p2.clientY - p1.clientY;
+      return Math.sqrt(dx * dx + dy * dy);
+    }
+
+    function resetGraphPinchState() {
+      graphPanState.pinchStartDistance = null;
+      graphPanState.pinchStartDeltaX = null;
+      graphPanState.pinchStartDeltaY = null;
+      graphPanState.pinchStartBounds = null;
+      graphPanState.pinchStartCenterGraph = null;
+      graphPanState.pinchStartCenterPx = null;
+    }
+
+    function beginGraphPinch(canvas) {
+      const pointers = Array.from(graphPanState.activePointers.values());
+      if (pointers.length < 2) return;
+      const p1 = pointers[0];
+      const p2 = pointers[1];
+      const rect = canvas.getBoundingClientRect();
+      const centerPx = {
+        x: (p1.clientX + p2.clientX) / 2 - rect.left,
+        y: (p1.clientY + p2.clientY) / 2 - rect.top
+      };
+      const bounds = getGraphBounds();
+      const map = graphMappers(bounds, rect.width, rect.height);
+      graphPanState.pinchStartDistance = Math.max(1, graphPointerDistance(p1, p2));
+      graphPanState.pinchStartDeltaX = Math.max(1, Math.abs(p2.clientX - p1.clientX));
+      graphPanState.pinchStartDeltaY = Math.max(1, Math.abs(p2.clientY - p1.clientY));
+      graphPanState.pinchStartBounds = { ...bounds };
+      graphPanState.pinchStartCenterGraph = {
+        x: map.fromPxX(centerPx.x),
+        y: map.fromPxY(centerPx.y)
+      };
+      graphPanState.pinchStartCenterPx = { ...centerPx };
+    }
+
+    function updateGraphPinch(canvas) {
+      const pointers = Array.from(graphPanState.activePointers.values());
+      if (pointers.length < 2) return;
+      if (!graphPanState.pinchStartBounds || !graphPanState.pinchStartCenterGraph) {
+        beginGraphPinch(canvas);
+      }
+
+      const p1 = pointers[0];
+      const p2 = pointers[1];
+      const rect = canvas.getBoundingClientRect();
+      const startBounds = graphPanState.pinchStartBounds;
+      const startCenter = graphPanState.pinchStartCenterGraph;
+
+      const currentDeltaX = Math.max(1, Math.abs(p2.clientX - p1.clientX));
+      const currentDeltaY = Math.max(1, Math.abs(p2.clientY - p1.clientY));
+      const startDeltaX = Math.max(1, graphPanState.pinchStartDeltaX || currentDeltaX);
+      const startDeltaY = Math.max(1, graphPanState.pinchStartDeltaY || currentDeltaY);
+
+      // Pinching wider/narrower changes the x-axis scale.
+      // Pinching taller/shorter changes the y-axis scale.
+      // A small starting separation on one axis is ignored so a mostly vertical
+      // pinch does not accidentally explode the horizontal zoom, and vice versa.
+      const axisThresholdPx = 24;
+      let zoomFactorX = startDeltaX >= axisThresholdPx ? startDeltaX / currentDeltaX : 1;
+      let zoomFactorY = startDeltaY >= axisThresholdPx ? startDeltaY / currentDeltaY : 1;
+
+      zoomFactorX = Math.max(0.05, Math.min(20, zoomFactorX));
+      zoomFactorY = Math.max(0.05, Math.min(20, zoomFactorY));
+
+      const newSpanX = (startBounds.xMax - startBounds.xMin) * zoomFactorX;
+      const newSpanY = (startBounds.yMax - startBounds.yMin) * zoomFactorY;
+      let centerPx = {
+        x: (p1.clientX + p2.clientX) / 2 - rect.left,
+        y: (p1.clientY + p2.clientY) / 2 - rect.top
+      };
+
+      // Lock mostly vertical/horizontal two-finger slides so vertical movement
+      // does not accidentally shift x bounds and change extrema search results.
+      const startCenterPx = graphPanState.pinchStartCenterPx || centerPx;
+      const centerMoveX = centerPx.x - startCenterPx.x;
+      const centerMoveY = centerPx.y - startCenterPx.y;
+      if (Math.abs(centerMoveY) > Math.abs(centerMoveX) * 2.5) {
+        centerPx = { ...centerPx, x: startCenterPx.x };
+      } else if (Math.abs(centerMoveX) > Math.abs(centerMoveY) * 2.5) {
+        centerPx = { ...centerPx, y: startCenterPx.y };
+      }
+
+      graphTracePoint = null;
+      setGraphBounds({
+        xMin: startCenter.x - centerPx.x / rect.width * newSpanX,
+        xMax: startCenter.x + (1 - centerPx.x / rect.width) * newSpanX,
+        yMin: startCenter.y - (rect.height - centerPx.y) / rect.height * newSpanY,
+        yMax: startCenter.y + centerPx.y / rect.height * newSpanY
+      });
+    }
+
+    function initGraphingCalculator() {
+      const canvas = graphInput("graphCanvas");
+      if (canvas) {
+        canvas.addEventListener("pointerdown", event => {
+          event.preventDefault();
+          canvas.setPointerCapture?.(event.pointerId);
+          graphPanState.activePointers.set(event.pointerId, {
+            clientX: event.clientX,
+            clientY: event.clientY
+          });
+
+          if (graphPanState.activePointers.size >= 2) {
+            beginGraphPinch(canvas);
+            return;
+          }
+
+          graphPanState.mousePanning = !graphTraceMode;
+          graphPanState.lastX = event.clientX;
+          graphPanState.lastY = event.clientY;
+          graphPanState.panStartX = event.clientX;
+          graphPanState.panStartY = event.clientY;
+          graphPanState.panAxis = null;
+
+          if (graphTraceMode) {
+            handleGraphTracePointer(event);
+          } else {
+            graphInput("graphInfo").textContent = "Panning graph. Mostly vertical/horizontal drags lock to that axis. Wheel = vertical zoom. Ctrl+wheel = horizontal zoom.";
+          }
+        });
+
+        canvas.addEventListener("pointermove", event => {
+          if (!graphPanState.activePointers.has(event.pointerId)) {
+            if (graphTraceMode && event.pointerType === "mouse" && event.buttons) handleGraphTracePointer(event);
+            return;
+          }
+
+          event.preventDefault();
+          graphPanState.activePointers.set(event.pointerId, {
+            clientX: event.clientX,
+            clientY: event.clientY
+          });
+
+          if (graphPanState.activePointers.size >= 2) {
+            updateGraphPinch(canvas);
+            graphInput("graphInfo").textContent = "Two-finger pan/axis pinch active. Wider = horizontal zoom, taller = vertical zoom.";
+            return;
+          }
+
+          if (graphTraceMode) {
+            handleGraphTracePointer(event);
+            return;
+          }
+
+          const rect = canvas.getBoundingClientRect();
+          let dx = event.clientX - graphPanState.lastX;
+          let dy = event.clientY - graphPanState.lastY;
+          const totalDx = event.clientX - graphPanState.panStartX;
+          const totalDy = event.clientY - graphPanState.panStartY;
+          const absTotalX = Math.abs(totalDx);
+          const absTotalY = Math.abs(totalDy);
+
+          // Lock the pan direction based on the whole drag gesture, not each
+          // tiny move event. This keeps a vertical pan from quietly shifting the
+          // x-domain, which was making min/max searches appear to change.
+          if (!graphPanState.panAxis && Math.sqrt(absTotalX * absTotalX + absTotalY * absTotalY) > 10) {
+            if (absTotalY > absTotalX * 1.35) graphPanState.panAxis = "y";
+            else if (absTotalX > absTotalY * 1.35) graphPanState.panAxis = "x";
+            else graphPanState.panAxis = "free";
+          }
+
+          ({ deltaX: dx, deltaY: dy } = getLockedGraphPanDeltas(dx, dy));
+          graphPanState.lastX = event.clientX;
+          graphPanState.lastY = event.clientY;
+          panGraphByPixels(dx, dy, rect.width, rect.height);
+        });
+
+        function finishPointer(event) {
+          if (graphPanState.activePointers.has(event.pointerId)) {
+            graphPanState.activePointers.delete(event.pointerId);
+          }
+          if (graphPanState.activePointers.size < 2) {
+            resetGraphPinchState();
+          }
+          if (graphPanState.activePointers.size === 1) {
+            const remaining = Array.from(graphPanState.activePointers.values())[0];
+            graphPanState.lastX = remaining.clientX;
+            graphPanState.lastY = remaining.clientY;
+          }
+          graphPanState.mousePanning = false;
+          graphPanState.panAxis = null;
+        }
+
+        canvas.addEventListener("pointerup", finishPointer);
+        canvas.addEventListener("pointercancel", finishPointer);
+        canvas.addEventListener("pointerleave", event => {
+          if (event.pointerType === "mouse") finishPointer(event);
+        });
+
+        canvas.addEventListener("wheel", event => {
+          event.preventDefault();
+          const rect = canvas.getBoundingClientRect();
+          const zoomFactor = event.deltaY < 0 ? 0.88 : 1.14;
+          const xFactor = event.ctrlKey ? zoomFactor : 1;
+          const yFactor = event.ctrlKey ? 1 : zoomFactor;
+          zoomGraphAtPixelByAxis(event.clientX - rect.left, event.clientY - rect.top, xFactor, yFactor, rect.width, rect.height);
+          graphInput("graphInfo").textContent = event.ctrlKey
+            ? `Horizontal zoom. x ${formatGraphBound(graphValue("graphXMin", 0))} to ${formatGraphBound(graphValue("graphXMax", 0))}`
+            : `Vertical zoom. y ${formatGraphBound(graphValue("graphYMin", 0))} to ${formatGraphBound(graphValue("graphYMax", 0))}`;
+        }, { passive: false });
+      }
+
+      document.querySelectorAll(".graph-expression, .graph-enabled, #graphXMin, #graphXMax, #graphYMin, #graphYMax").forEach(el => {
+        el.addEventListener("input", () => {
+          graphTracePoint = null;
+          plotGraph();
+        });
+        el.addEventListener("change", () => {
+          graphTracePoint = null;
+          plotGraph();
+        });
+      });
+      window.addEventListener("resize", () => {
+        if (document.querySelector(".tool.active")?.id === "graph") plotGraph();
+      });
+      plotGraph();
+    }
+
+    initGraphingCalculator();
+
+    populateUnits();
+    updateCalcDisplay();
+  </script>
+<script>
+(() => {
+'use strict';
+const el = id => document.getElementById('ct-'+id);
+const get = id => el(id).value.trim();
+const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const number = (v, label='Number') => { if (!String(v).trim() || !Number.isFinite(Number(v))) throw Error(label+' must be a number.'); return Number(v); };
+const n = id => number(get(id), el(id).previousElementSibling?.textContent || id);
+function fraction(s) {
+  s=s.trim(); if (/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(s)) return Number(s);
+  const m=s.match(/^(?:(\d+)[\s-]+)?(\d+)\s*\/\s*(\d+)$/);
+  if (!m || +m[3]===0) throw Error('Invalid measurement: '+s);
+  return +(m[1]||0)+(+m[2]/+m[3]);
+}
+function parseLength(raw) {
+  let s=String(raw).trim().toLowerCase().replace(/[′‘’]/g,"'").replace(/[″“”]/g,'"').replace(/\b(?:feet|foot|ft)\b/g,"'").replace(/\b(?:inches|inch|in)\b/g,'"').trim();
+  if (!s) throw Error('Enter a measurement.');
+  const sign=s.startsWith('-')?-1:1; s=s.replace(/^[+-]\s*/,'');
+  let v;
+  const metric=s.match(/^(.+?)\s*(mm|cm|m)$/);
+  if(metric) v=fraction(metric[1])*({mm:1/25.4,cm:1/2.54,m:1000/25.4}[metric[2]]);
+  else if(s.includes("'")) { const parts=s.split("'"); if(parts.length!==2) throw Error('Invalid feet/inches measurement.'); const tail=parts[1].trim().replace(/^-\s*/,'').replace(/"$/,'').trim(); v=fraction(parts[0])*12+(tail?fraction(tail):0); }
+  else v=fraction(s.replace(/"$/,'').trim());
+  if(!Number.isFinite(v) || Math.abs(v)>1e9) throw Error('Measurement is out of range.'); return sign*v;
+}
+const len = id => parseLength(get(id));
+const positive=(v,label='Dimension')=>{if(!Number.isFinite(v)||v<=0)throw Error(label+' must be greater than zero.');return v;};
+const nonnegative=(v,label='Value')=>{if(!Number.isFinite(v)||v<0)throw Error(label+' cannot be negative.');return v;};
+const count=(v,label='Quantity',max=100000)=>{if(!Number.isSafeInteger(v)||v<1||v>max)throw Error(label+' must be a whole number from 1 to '+max+'.');return v;};
+const gcd=(a,b)=>b?gcd(b,a%b):a;
+function inches(v, withFeet=true) {
+  const den=+get('precision'), ticks=Math.round(Math.abs(v)*den), sign=v<0&&ticks?'-':'';
+  const total=Math.floor(ticks/den), remainder=ticks%den, g=gcd(remainder,den);
+  const ft=withFeet?Math.floor(total/12):0, inch=withFeet?total%12:total;
+  const f=remainder?`${remainder/g}/${den/g}`:'';
+  return sign+(ft?ft+"' ":'')+(inch||!f?inch:'')+(inch&&f?' ':'')+f+'"';
+}
+const dec=(v,d=3)=>Number(v.toFixed(d)).toLocaleString('en-US',{maximumFractionDigits:d});
+const qty=v=>Math.ceil(v-1e-9);
+const money=v=>v.toLocaleString('en-US',{style:'currency',currency:'USD'});
+const measure=v=>inches(v)+' ('+dec(v,4)+' in)';
+const tiles=(id,entries,note='',extra='')=>{el('result-'+id).innerHTML=entries.map(([k,v])=>`<div class="ct-tile"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')+(note?`<div class="ct-note">${esc(note)}</div>`:'')+extra;};
+const svg=(id,body)=>{const e=el('diagram-'+id);if(e)e.innerHTML=`<svg viewBox="0 0 540 250" role="img" aria-label="${id} layout diagram" xmlns="http://www.w3.org/2000/svg"><g font-family="Arial,sans-serif" font-size="13" fill="#e5e7eb">${body}</g></svg>`;};
+const line=(x1,y1,x2,y2,color='#93c5fd',dash='')=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${color}" stroke-width="2" ${dash?'stroke-dasharray="5 5"':''}/>`;
+const txt=(x,y,t,anchor='middle')=>`<text x="${x}" y="${y}" text-anchor="${anchor}">${esc(t)}</text>`;
+const rect=(x,y,w,h,fill='#b78a54')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}" stroke="#e0b887" stroke-width=".8"/>`;
+const dimension=(x1,y1,x2,y2,label)=>line(x1,y1,x2,y2,'#a1a1aa')+line(x1-(y1===y2?0:5),y1-(x1===x2?0:5),x1+(y1===y2?0:5),y1+(x1===x2?0:5),'#a1a1aa')+line(x2-(y1===y2?0:5),y2-(x1===x2?0:5),x2+(y1===y2?0:5),y2+(x1===x2?0:5),'#a1a1aa')+txt((x1+x2)/2+(x1===x2?8:0),(y1+y2)/2+(y1===y2?17:0),label,x1===x2?'start':'middle');
+const calc={};
+calc.feet=()=>{const a=len('a'), op=get('op'); let v; if(op==='mul'||op==='div'){const b=n('b');if(op==='div'&&b===0)throw Error('Cannot divide by zero.');v=op==='mul'?a*b:a/b;}else {const b=len('b');if(op==='ratio'){if(!b)throw Error('Cannot divide by zero.');tiles('feet',[['Ratio',dec(a/b,8)]]);return;}v=op==='add'?a+b:a-b;}if(!Number.isFinite(v)||Math.abs(v)>1e9)throw Error('Result out of range.');tiles('feet',[['Feet & inches',inches(v)],['Fractional inches',inches(v,false)],['Decimal inches',dec(v,6)],['Decimal feet',dec(v/12,6)],['Millimeters',dec(v*25.4,4)]]);};
+calc.stairs=()=>{const rise=positive(len('st-rise'),'Total rise'), target=positive(len('st-target'),'Maximum riser'), tread=positive(len('st-tread'),'Tread going'), steps=Math.max(2,qty(rise/target));count(steps,'Riser count',1000);const r=rise/steps, t=steps-1, run=t*tread, angle=Math.atan2(r,tread)*180/Math.PI;
+ tiles('stairs',[['Risers',steps],['Treads',t],['Actual individual rise',measure(r)],['Tread going',measure(tread)],['Total horizontal run',measure(run)],['Stair pitch',dec(angle,2)+'°'],['Nosing-to-landing slope length',measure(t*Math.hypot(r,tread))],['Overall rise/run diagonal',measure(Math.hypot(rise,run))]],'Top floor is the final landing; nosing-to-landing length is a pitch-line measurement, not the required stringer stock length. Account for top/bottom cuts, tread thickness, bearing and headroom separately. Code and load capacity are not checked.');
+ const x=60,y=195,w=360,h=150, scale=Math.min(w/run,h/rise), dx=tread*scale, dy=r*scale;let path=`M${x},${y}`; if(steps<=45){for(let i=0;i<steps;i++){path+=` v${-dy}`;if(i<t)path+=` h${dx}`;}}else path+=` L${x+run*scale},${y-rise*scale}`;const end=x+run*scale,top=y-rise*scale;svg('stairs',`<path d="${path}" fill="none" stroke="#d4a56e" stroke-width="3"/>`+line(x,y-dy,end,top,'#93c5fd','dash')+line(end,top,end+30,top,'#d4a56e')+dimension(x,212,end,212,inches(run))+dimension(end+12,top,end+12,y,inches(rise))+txt(270,18,`${steps} risers · ${t} treads · ${dec(angle,2)}°`));};
+calc.roof=()=>{const span=positive(len('rf-span'),'Span'), pitch=positive(n('rf-pitch'),'Pitch'), over=nonnegative(len('rf-over'),'Overhang'), ridge=nonnegative(len('rf-ridge'),'Ridge thickness'), run=positive((span-ridge)/2,'Run to ridge face'), slope=pitch/12, rise=run*slope, factor=Math.hypot(1,slope), angle=Math.atan(slope)*180/Math.PI;tiles('roof',[['Roof pitch',dec(pitch)+' / 12'],['Roof angle / plumb line from square',dec(angle,2)+'°'],['Run to ridge face',measure(run)],['Rise at ridge face',measure(rise)],['Rise at centerline',measure(span/2*slope)],['Rafter to bearing line',measure(run*factor)],['Rafter with overhang',measure((run+over)*factor)],['Slope factor',dec(factor,5)]],'Length is along the theoretical rafter line. Birdsmouth, fascia and actual ridge/rafter details require separate cut allowances. No member sizing or load checks.');
+ const half=span/2+over, scale=Math.min(200/half,145/(half*slope)),cx=270,y=190,xe=half*scale,top=y-half*slope*scale,bx=span/2*scale,by=y-over*slope*scale;svg('roof',line(cx-xe,y,cx,top,'#d4a56e')+line(cx,top,cx+xe,y,'#d4a56e')+line(cx-bx,by,cx+bx,by)+line(cx,top,cx,by,'#a1a1aa','dash')+line(cx-bx,by,cx-bx,200,'#a1a1aa','dash')+line(cx+bx,by,cx+bx,200,'#a1a1aa','dash')+dimension(cx-bx,215,cx+bx,215,inches(span))+txt(cx,20,`${dec(pitch)}:12 · ${dec(angle,2)}°`)+txt(cx,by+16,'Bearing span'));};
+calc.spacing=()=>{const span=positive(len('sp-span'),'Available width'), width=positive(len('sp-width'),'Piece width'), c=count(n('sp-count'),'Piece count',10000), flush=get('sp-mode')==='flush';if(flush&&c<2)throw Error('Flush ends require at least two pieces.');const space=span-width*c;if(space<-1e-8)throw Error('Pieces do not fit in the available width.');const gap=Math.max(0,space)/(flush?c-1:c+1),start=flush?0:gap,oc=width+gap;const locations=Array.from({length:Math.min(c,100)},(_,i)=>`${i+1}: ${inches(start+i*oc)} (center ${inches(start+i*oc+width/2)})`).join('\n');tiles('spacing',[['Clear gap',measure(gap)],['On-center spacing',measure(oc)],['First piece starts at',measure(start)],['Last piece starts at',measure(start+(c-1)*oc)]],`Layout marks from the left edge (leading edge and center):\n${locations}${c>100?'\nShowing first 100 marks.':''}\nUse unrounded dimensions to avoid cumulative rounding error.`);const x=45,w=450,sc=w/span;let body=rect(x,85,w,10,'#525866')+rect(x,160,w,10,'#525866');if(c<=150)for(let i=0;i<c;i++)body+=rect(x+(start+i*oc)*sc,67,width*sc,120);else body+=txt(270,125,'Too many pieces to display');svg('spacing',body+dimension(x,210,x+w,210,inches(span))+txt(270,28,`${c} pieces · gap ${inches(gap)}`));};
+calc.wall=()=>{const L=positive(len('wl-length'),'Wall length'), H=positive(len('wl-height'),'Wall height'), spacing=positive(len('wl-spacing'),'Stud spacing'), thick=positive(len('wl-thick'),'Plate thickness'), layers=count(n('wl-plates'),'Plate layers',10), stock=positive(len('wl-stock'),'Plate stock length'), waste=nonnegative(n('wl-waste'),'Waste allowance'), studs=qty(L/spacing)+1, cut=positive(H-thick*layers,'Stud cut length'), plate=L*layers, stockQty=qty(plate/stock), perLayerQty=qty(L/stock)*layers;tiles('wall',[['Studs before waste',studs],['Studs to purchase',qty(studs*(1+waste/100))],['Stud cut length',measure(cut)],['Total plate length',measure(plate)],['Plate stock boards (no offcut reuse)',qty(perLayerQty*(1+waste/100))],['Minimum plate stock by length only',stockQty]],'End studs included; intermediate layout is a simplified centerline grid. Plate quantity assumes each layer is cut separately, before any optional waste allowance. Actual layout, end details, openings, staggered joints and offcut reuse can change quantities.');const sc=Math.min(450/L,145/H),x=(540-L*sc)/2,y=195,w=L*sc,h=H*sc,pt=Math.max(2,thick*sc);let b=rect(x,y-h,w,pt*(layers-1))+rect(x,y-pt,w,pt);if(studs<=120)for(let i=0;i<studs;i++){const xx=i===studs-1?x+w-3:x+Math.min(i*spacing*sc,w-3);b+=rect(xx,y-h+pt*(layers-1),Math.max(3,Math.min(pt,w)),Math.max(1,h-pt*layers));}svg('wall',b+dimension(x,212,x+w,212,inches(L))+txt(270,24,`${studs} studs · ${inches(spacing,false)} O.C.`));};
+calc.concrete=()=>{const round=get('cv-shape')==='round',l=positive(len('cv-length'),round?'Diameter':'Length'),w=round?l:positive(len('cv-width'),'Width'),d=positive(len('cv-depth'),'Depth'),c=count(n('cv-count')),waste=nonnegative(n('cv-waste'),'Allowance'),yieldFt=positive(n('cv-yield'),'Bag yield'),price=nonnegative(n('cv-price'),'Price'),raw=(round?Math.PI*l*l/4:l*w)*d*c/1728,total=raw*(1+waste/100),bags=qty(total/yieldFt);tiles('concrete',[['Net volume (ft³)',dec(raw)],['Net volume (yd³)',dec(raw/27)],['With allowance (ft³)',dec(total)],['Order volume (yd³)',dec(total/27)],['Bags (round up)',bags],['Bag cost',money(bags*price)],['Volume (m³)',dec(total*0.028316846592)]],'Bag yield must match the product. Ready-mix ordering increments and site losses vary. Round holes assume full cylinders; subtract displaced volume separately if needed.');let b; if(round)b=`<ellipse cx="270" cy="75" rx="95" ry="32" fill="#526273" stroke="#93c5fd"/><path d="M175 75 V171 A95 32 0 0 0 365 171 V75" fill="#354352" stroke="#93c5fd"/><ellipse cx="270" cy="75" rx="95" ry="32" fill="#64788b" stroke="#93c5fd"/>`+dimension(175,25,365,25,inches(l))+txt(380,130,inches(d),'start');else b=`<path d="M100 95 L330 95 L440 47 L210 47 Z" fill="#64788b" stroke="#93c5fd"/><path d="M100 95 V155 H330 V95 Z M330 95 L440 47 V107 L330 155 Z" fill="#354352" stroke="#93c5fd"/>`+txt(215,178,inches(l))+txt(390,170,inches(w))+txt(85,127,inches(d),'end');svg('concrete',b+txt(270,225,`${c} item(s) · ${dec(raw/27)} yd³ net · schematic`));};
+calc.square=()=>{const l=positive(len('sq-length'),'Length'), w=positive(len('sq-width'),'Width'), d=Math.hypot(l,w), entries=[['Target diagonal',measure(d)],['Area',dec(l*w/144)+' ft²'],['Perimeter',measure(2*(l+w))]];let a,b;if(get('sq-d1')){a=positive(len('sq-d1'),'Measured diagonal 1');entries.push(['Diagonal 1 minus target',measure(a-d)]);}if(get('sq-d2')){b=positive(len('sq-d2'),'Measured diagonal 2');entries.push(['Diagonal 2 minus target',measure(b-d)]);}if(a&&b)entries.push(['Difference between diagonals',measure(Math.abs(a-b))]);tiles('square',entries,'For a rectangular layout, check both side lengths, opposite sides and both diagonals. Equal diagonals alone do not prove every quadrilateral is square.');const sc=Math.min(360/l,145/w),x=(540-l*sc)/2,y=35,h=w*sc,z=l*sc;svg('square',`<rect x="${x}" y="${y}" width="${z}" height="${h}" fill="#1a2633" stroke="#93c5fd" stroke-width="2"/>`+line(x,y,x+z,y+h,'#d4a56e','dash')+line(x+z,y,x,y+h,'#d4a56e','dash')+dimension(x,y+h+15,x+z,y+h+15,inches(l))+txt(x+z+8,y+h/2,inches(w),'start')+txt(270,20,'Both diagonals: '+inches(d)));};
+let cutRowId=0;
+function addCut(value='',q=1,name='',a=0,b=0){
+ const id=++cutRowId, div=document.createElement('div');div.className='ct-cut-row';
+ const angle=(side,v)=>`<div><label for="ct-${side}-${id}">${side==='left'?'Left':'Right'} end — angle from square</label><div class="ct-angle-controls"><button type="button" data-angle="-45" data-side="${side}" aria-label="${side} cut slopes left" title="Slope left (−45°)">╱</button><button type="button" data-angle="0" data-side="${side}" aria-label="${side} square cut" title="Square cut">│</button><button type="button" data-angle="45" data-side="${side}" aria-label="${side} cut slopes right" title="Slope right (+45°)">╲</button><input aria-label="${side} angle in degrees" id="ct-${side}-${id}" class="ct-cut-${side}" type="number" min="-75" max="75" step="any" value="${esc(v)}"></div></div>`;
+ div.innerHTML=`<div class="ct-piece-head"><div><label for="ct-name-${id}">Piece name</label><input id="ct-name-${id}" class="ct-cut-name" maxlength="60" value="${esc(name)}" placeholder="Piece ${id}"></div><div><label for="ct-qty-${id}">Quantity</label><input id="ct-qty-${id}" class="ct-cut-qty" type="number" min="1" step="1" value="${esc(q)}"></div></div><div class="ct-piece-angles">${angle('left',a)}${angle('right',b)}</div><div class="ct-piece-diagram"></div><div class="ct-piece-measure"><div><label for="ct-length-${id}">Finished length (inches or feet)</label><input id="ct-length-${id}" class="ct-cut-length" value="${esc(value)}" placeholder='24 or 2 ft'></div><div class="ct-ref-wrap"><label for="ct-ref-${id}">Which edge are you measuring?</label><select id="ct-ref-${id}" class="ct-cut-ref"><option value="top">Top edge (blue)</option><option value="bottom">Bottom edge</option><option value="long">Longer edge</option><option value="short">Shorter edge</option><option value="span">Overall tip-to-tip span</option></select></div></div><div class="ct-piece-help"></div><div class="ct-row-footer"><span class="ct-row-preview"></span><button class="action secondary ct-remove-piece" type="button">Remove piece</button></div>`;
+ div.querySelector('.ct-remove-piece').addEventListener('click',()=>{div.remove();run('cut');});
+ div.querySelectorAll('[data-angle]').forEach(btn=>btn.addEventListener('click',()=>{div.querySelector('.ct-cut-'+btn.dataset.side).value=btn.dataset.angle;run('cut');}));
+ el('cut-rows').append(div);
+}
+function stockLength(){const f=nonnegative(n('cu-stock'),'Stock feet');if(!Number.isInteger(f))throw Error('Stock feet must be a whole number; use the inches field for fractions.');const i=nonnegative(len('cu-stock-in'),'Stock inches');if(i>=12)throw Error('Stock inches must be less than 12.');return positive(f*12+i,'Stock length');}
+function previewCut(row,g,ref,width){
+ const sel=row.querySelector('.ct-cut-ref');sel.options[0].text='Top edge';
+ const square=Math.abs(g.left)<1e-7&&Math.abs(g.right)<1e-7;row.querySelector('.ct-ref-wrap').hidden=square;
+ row.querySelectorAll('[data-angle]').forEach(btn=>btn.classList.toggle('selected',Math.abs(+btn.dataset.angle-g[btn.dataset.side])<1e-7));
+ const min=Math.min(0,g.a),max=Math.max(g.top,g.top+g.b),scale=Math.min(420/(max-min),66/width),x=v=>270+(v-(max+min)/2)*scale, y=52,h=width*scale;
+ let top=ref==='top'||ref==='long'&&g.top>=g.bottom||ref==='short'&&g.top<=g.bottom,bottom=ref==='bottom'||ref==='long'&&g.bottom>=g.top||ref==='short'&&g.bottom<=g.top;
+ if(square){top=true;bottom=false;}
+ const edge=(l,r,Y,selected)=>`<path d="M${x(l)} ${Y}H${x(r)}" stroke="${selected?'#60a5fa':'#d4a56e'}" stroke-width="${selected?4:1}"/>`;
+ row.querySelector('.ct-piece-diagram').innerHTML=`<svg viewBox="0 0 540 180" role="img" aria-label="Finished piece with highlighted measurement"><polygon points="${x(0)},${y} ${x(g.top)},${y} ${x(g.top+g.b)},${y+h} ${x(g.a)},${y+h}" fill="#b78a54" stroke="#e0b887" stroke-width="1.4"/>${edge(0,g.top,y,top)}${edge(g.a,g.top+g.b,y+h,bottom)}<g fill="#e5e7eb" font-size="15" text-anchor="middle"><text x="270" y="22" fill="${top?'#93c5fd':'#e5e7eb'}">Top: ${esc(inches(g.top))}</text><text x="270" y="145" fill="${bottom?'#93c5fd':'#e5e7eb'}">Bottom: ${esc(inches(g.bottom))}</text><text x="35" y="91">${esc(miterText(g.left))}</text><text x="505" y="91">${esc(miterText(g.right))}</text></g>${ref==='span'&&!square?`<path d="M${x(min)} 155V165 M${x(min)} 160H${x(max)} M${x(max)} 155V165" stroke="#60a5fa" stroke-width="2"/><text x="270" y="177" fill="#93c5fd" text-anchor="middle" font-size="13">Span: ${esc(inches(g.span))}</text>`:''}</svg>`;
+ row.querySelector('.ct-piece-help').textContent=square?'Square cuts: both edges are the same length.':'Enter the length of the blue highlighted edge or span. Other dimensions are calculated automatically.';
+}
+const cutEps=1e-7;
+const miterText=a=>(Math.abs(a)<cutEps?'0°':(a>0?'+':'')+dec(a,4)+'° '+(a>0?'↘':'↙'));
+// Top-edge left/right positions are x and x+top; bottom endpoints are shifted by a and b.
+function cutGeometry(length,width,left,right,ref,kerf){
+ if(Math.abs(left)>75||Math.abs(right)>75)throw Error('Miter angles must be between −75° and +75°.');
+ const a=width*Math.tan(left*Math.PI/180),b=width*Math.tan(right*Math.PI/180),delta=b-a;
+ const top=length-({long:Math.max(0,delta),short:Math.min(0,delta),top:0,bottom:delta,span:Math.max(0,b)-Math.min(0,a)}[ref]),bottom=top+delta;
+ if(top<=cutEps||bottom<=cutEps)throw Error('The specified length and angles produce a zero or negative edge. Increase length or reduce the angles.');
+ return {top,bottom,a,b,left,right,kl:kerf/Math.cos(left*Math.PI/180),kr:kerf/Math.cos(right*Math.PI/180),span:top+Math.max(0,b)-Math.min(0,a),areaLength:(top+bottom)/2};
+}
+function cutPlace(p,prev){
+ let x,shared=false;
+ if(!prev)x=Math.max(0,-p.a);
+ else {shared=Math.abs(prev.right-p.left)<cutEps;const g=shared?Math.max(prev.kr,p.kl):prev.kr+p.kl;x=Math.max(prev.rt+g,prev.rb+g-p.a);}
+ return {...p,x,lt:x,lb:x+p.a,rt:x+p.top,rb:x+p.top+p.b,shared,end:Math.max(x+p.top,x+p.top+p.b)};
+}
+function cutPlan(stock,pieces,rotate){
+ const variants=p=>{if(!rotate||Math.abs(p.left-p.right)<cutEps)return [p];return [p,{...p,top:p.bottom,bottom:p.top,a:p.b,b:p.a,left:p.right,right:p.left,kl:p.kr,kr:p.kl,ref:p.ref==='top'?'bottom':p.ref==='bottom'?'top':p.ref,rotated:true}];};
+ const choices=(p,prev)=>variants(p).map(v=>cutPlace(v,prev)).filter(v=>v.end<=stock+cutEps);
+ const fit=order=>{const bins=[];for(const p of order){let best=-1,score=Infinity,chosen;for(let i=0;i<bins.length;i++){for(const placed of choices(p,bins[i].parts.at(-1))){const v=stock-placed.end;if(v<score-cutEps||(Math.abs(v-score)<cutEps&&placed.shared&&!chosen?.shared)){best=i;score=v;chosen=placed;}}}if(best<0){chosen=choices(p,null).sort((a,b)=>a.end-b.end)[0];if(!chosen)throw Error(p.name+' does not fit on the selected stock board (overall span '+inches(p.span)+').');bins.push({parts:[chosen]});}else bins[best].parts.push(chosen);}return bins;};
+ const sorts=[(a,b)=>b.span-a.span,(a,b)=>b.areaLength-a.areaLength,(a,b)=>a.left-b.left||a.right-b.right||b.span-a.span,(a,b)=>b.right-a.right||b.left-a.left||b.span-a.span,(a,b)=>Math.abs(b.left-b.right)-Math.abs(a.left-a.right)||b.span-a.span,()=>0,(a,b)=>a.span-b.span];
+ const rank=bins=>{let shared=0,remnant=0;for(const bin of bins){const last=bin.parts.at(-1);remnant+=Math.max(0,stock-last.end-last.kr);shared+=bin.parts.filter(p=>p.shared).length;}return [bins.length,-remnant,-shared];};
+ let best,bs;for(const sort of sorts){const bins=fit([...pieces].sort(sort)),r=rank(bins);if(!best||r[0]<bs[0]||(r[0]===bs[0]&&(r[1]<bs[1]-cutEps||(Math.abs(r[1]-bs[1])<cutEps&&r[2]<bs[2])))){best=bins;bs=r;}}
+ const lower=Math.max(1,Math.ceil((pieces.reduce((sum,p)=>sum+p.areaLength,0)-cutEps)/stock));
+ // Bounded search of order, orientation and board assignment for smaller jobs.
+ let nodes=0,aborted=false; const maxNodes=45000;
+ if(pieces.length<=12&&best.length>lower){const ordered=[...pieces].sort((a,b)=>b.span-a.span);for(let target=lower;target<best.length;target++){
+ const bins=[],used=new Set();function dfs(){if(++nodes>maxNodes){aborted=true;return false;}if(used.size===ordered.length){best=bins.map(b=>({parts:[...b.parts]}));return true;}
+ const seen=new Set();for(let i=0;i<ordered.length;i++){if(used.has(i))continue;const p=ordered[i],key=[p.top,p.bottom,p.left,p.right].join(',');if(seen.has(key))continue;seen.add(key);used.add(i);
+ const states=new Set();for(let j=0;j<=bins.length&&j<target;j++){const fresh=j===bins.length,prev=fresh?null:bins[j].parts.at(-1),state=prev?[prev.rt,prev.rb,prev.right].join(','):'new';if(states.has(state))continue;states.add(state);for(const place of choices(p,prev)){if(fresh)bins.push({parts:[place]});else bins[j].parts.push(place);if(dfs())return true;if(fresh)bins.pop();else bins[j].parts.pop();if(aborted)break;}if(aborted)break;}used.delete(i);if(aborted)break;}return false;}
+ if(dfs()||aborted)break;
+ }}
+ return best;
+}
+function boardCuts(bin,stock){
+ const cuts=[];const add=(p,side)=>{const left=side==='left',t=left?p.lt:p.rt,b=left?p.lb:p.rb,ang=left?p.left:p.right,k=left?p.kl:p.kr;if(left&&Math.abs(t)<cutEps&&Math.abs(b)<cutEps)return;if(!left&&Math.abs(t-stock)<cutEps&&Math.abs(b-stock)<cutEps)return;cuts.push({t,b,ang,k,keep:left?'Right':'Left',label:p.id+' '+side,waste:left?'left':'right'});};
+ bin.parts.forEach((p,i)=>{if(!p.shared)add(p,'left');const next=bin.parts[i+1];if(next?.shared){cuts.push({t:p.rt,b:p.rb,ang:p.right,k:p.kr,keep:'Both',label:p.id+' right / '+next.id+' left',waste:'right'});}else add(p,'right');});return cuts;
+}
+function cutDiagram(bin,stock,cuts){
+ const x=v=>30+v/stock*740,y1=25,y2=65,colors=['#79b9df','#d7a56d','#86c5a4','#b9a2da','#dca3b5'];
+ const polys=bin.parts.map((p,i)=>{const cx=(x(p.lt)+x(p.lb)+x(p.rt)+x(p.rb))/4;const pw=p.areaLength/stock*740;return `<polygon points="${x(p.lt)},${y1} ${x(p.rt)},${y1} ${x(p.rb)},${y2} ${x(p.lb)},${y2}" fill="${colors[i%colors.length]}" stroke="#0e0f13" stroke-width=".6"><title>${esc(p.id+' '+p.name+' — '+inches(p.length))}</title></polygon>${pw>22?`<text x="${cx}" y="49" text-anchor="middle" font-size="12" font-weight="bold" fill="#101114">${esc(p.id)}</text>`:''}`;}).join('');
+ const marks=cuts.map(c=>`<line x1="${x(c.t)}" y1="${y1-3}" x2="${x(c.b)}" y2="${y2+3}" stroke="#fff" stroke-width="1.2" stroke-dasharray="3 2"/>`).join('');
+ const last=bin.parts[bin.parts.length-1],rem=Math.max(0,stock-last.end-last.kr);
+ const remainder=rem>cutEps?`<rect x="${x(stock-rem)}" y="${y1}" width="${rem/stock*740}" height="40" fill="#465269" stroke="#9ca3af" stroke-width=".5"/>`:'';
+ return `<div class="ct-board-diagram"><svg viewBox="0 0 800 94" role="img" aria-label="Stock board cut layout, left to right"><rect x="30" y="25" width="740" height="40" fill="#513e30" stroke="#8e755f"/>${remainder}${polys}${marks}<g fill="#d4d4d8" font-family="Arial" font-size="11"><text x="30" y="16">TOP EDGE / DATUM</text><text x="30" y="81">0</text><text x="770" y="81" text-anchor="end">${esc(inches(stock))}</text></g></svg></div>`;
+}
+calc.cut=()=>{
+ const stock=stockLength(),width=positive(len('cu-width'),'Actual face width'),kerf=nonnegative(len('cu-kerf'),'Kerf'),price=nonnegative(n('cu-price'),'Price');
+ const pieces=[],errors=[],rows=[...el('cut-rows').children];if(width>=stock)throw Error('Stock length must be greater than face width.');
+ rows.forEach((row,i)=>{const val=cls=>row.querySelector('.ct-cut-'+cls).value.trim();const preview=row.querySelector('.ct-row-preview');preview.textContent='';try{const name=val('name')||'Piece '+(i+1),length=positive(parseLength(val('length')),'Finished length'),q=count(number(val('qty'),'Quantity'),'Quantity',500),left=number(val('left'),'Left angle'),right=number(val('right'),'Right angle'),ref=val('ref'),geo=cutGeometry(length,width,left,right,ref,kerf);previewCut(row,geo,ref,width);preview.textContent='Top: '+inches(geo.top)+' · Bottom: '+inches(geo.bottom)+' · Overall: '+inches(geo.span);if(pieces.length+q>500)throw Error('Maximum 500 pieces per plan.');for(let j=0;j<q;j++)pieces.push({...geo,id:`${i+1}.${j+1}`,name,length,ref});}catch(e){preview.textContent=e.message;row.querySelector('.ct-piece-diagram').innerHTML='';row.querySelector('.ct-piece-help').textContent='Enter valid dimensions and angles to see the piece.';errors.push('Piece row '+(i+1)+': '+e.message);}});if(errors.length)throw Error(errors.join('\n'));
+ if(!pieces.length)throw Error('Add at least one piece.');
+ const bins=cutPlan(stock,pieces,el('cu-rotate').checked);let offcuts=0,totalCuts=0,sharedCuts=0;
+ const refName={long:'Long edge',short:'Short edge',top:'Top edge',bottom:'Bottom edge',span:'Overall span'};
+ const plan='<div class="ct-plan">'+bins.map((bin,i)=>{const cuts=boardCuts(bin,stock),last=bin.parts[bin.parts.length-1],rem=Math.max(0,stock-last.end-last.kr);offcuts+=rem;totalCuts+=cuts.length;sharedCuts+=bin.parts.filter(p=>p.shared).length;
+ return `<div class="ct-stock"><h4>Board ${i+1} — ${esc(inches(stock))}</h4>${cutDiagram(bin,stock,cuts)}<div class="small-note">${bin.parts.length} pieces · ${cuts.length} saw cuts · Full-width usable offcut: ${esc(measure(rem))}</div><h5>Finished pieces (left to right)</h5><div class="ct-board-table"><table><thead><tr><th>ID / piece</th><th>Required length</th><th>Left miter</th><th>Right miter</th><th>Top edge</th><th>Bottom edge</th></tr></thead><tbody>${bin.parts.map(p=>`<tr><td>${esc(p.id+' '+p.name)}${p.rotated?'<br><small>Rotated 180°</small>':''}</td><td>${esc(inches(p.length))}<br><small>${refName[p.ref]}</small></td><td>${esc(miterText(p.left))}</td><td>${esc(miterText(p.right))}</td><td>${esc(inches(p.top))}</td><td>${esc(inches(p.bottom))}</td></tr>`).join('')}</tbody></table></div><h5>Cut marks from original left end of stock</h5><div class="ct-board-table"><table><thead><tr><th>Cut</th><th>Piece end</th><th>Top mark</th><th>Bottom mark</th><th>Miter</th><th>Keep side</th></tr></thead><tbody>${cuts.map((c,j)=>`<tr><td>${j+1}</td><td>${esc(c.label)}</td><td>${esc(measure(c.t))}</td><td>${esc(measure(c.b))}</td><td>${esc(miterText(c.ang))}</td><td>${esc(c.keep)}${c.keep==='Both'?'<br><small>Blade to right of mark</small>':''}</td></tr>`).join('')||'<tr><td colspan="6">No saw cuts required; use stock as supplied.</td></tr>'}</tbody></table></div></div>`;}).join('')+'</div>';
+ const material=pieces.reduce((a,p)=>a+p.areaLength,0),scrap=Math.max(0,bins.length*stock-material-offcuts);
+ tiles('cut',[['Stock boards needed',bins.length],['Finished pieces',pieces.length],['Saw cuts',totalCuts],['Shared cuts',sharedCuts],['Material utilization',dec(100*material/(bins.length*stock),2)+'%'],['Full-width offcuts',measure(offcuts)],['Kerf / angled scrap equivalent',measure(scrap)],['Stock cost',money(price*bins.length)]],'Blue/tan/green/purple/pink = finished pieces; brown = trim/scrap; gray = full-width offcut. White dashed lines mark finished cut edges. Diagrams exaggerate board width for readability. Cut marks are measured from the ORIGINAL left end, not from the previous cut; mark both edges before cutting. Put blade on the waste side of the indicated finished edge; shared cuts keep both pieces, with kerf between them. Fractional marks are rounded; decimal inches show finer precision. Assumes straight stock with usable square factory ends and no defects or trim allowance. Angled end cuts may run partly outside the stock. Only same-width pieces and flat miters, not bevels. The optimizer prioritizes board count, tries multiple orderings and orientations, and searches small jobs more thoroughly. A global minimum is not guaranteed. Rotated pieces are marked; their top and bottom edges exchange roles.',plan);
+};
+calc.slope=()=>{const run=positive(len('sl-run'),'Run'),rise=get('sl-mode')==='grade'?len('sl-rise'):run*n('sl-grade')/100,grade=rise/run*100,angle=Math.atan2(rise,run)*180/Math.PI;tiles('slope',[['Grade',dec(grade,4)+'%'],['Angle',dec(angle,4)+'°'],['Rise / fall',measure(rise)],['Change per foot',dec(rise/run*12,5)+' in/ft'],['Sloped distance',measure(Math.hypot(run,rise))],['Slope ratio',rise===0?'Level':'1 : '+dec(run/Math.abs(rise),4)]],'Positive is uphill; negative is downhill. Drainage or accessibility requirements depend on the project and local rules.');const sc=Math.min(380/run,130/(Math.abs(rise)||1)),x=70, end=x+run*sc,y=rise<0?70:200,top=y-rise*sc;svg('slope',line(x,y,end,y,'#a1a1aa','dash')+line(end,y,end,top,'#a1a1aa','dash')+line(x,y,end,top,'#d4a56e')+txt(270,20,`${dec(grade,4)}% · ${dec(angle,3)}°`)+txt((x+end)/2,230,inches(run))+txt(end+8,(y+top)/2,inches(rise),'start'));};
+calc.board=()=>{const t=positive(len('bf-thick'),'Thickness'),w=positive(len('bf-width'),'Width'),l=positive(len('bf-length'),'Length'),q=count(n('bf-count')),price=nonnegative(n('bf-price'),'Price'),single=t*w*l/144;tiles('board',[['Board feet per piece',dec(single,4)],['Total board feet',dec(single*q,4)],['Total cubic feet',dec(single*q/12,4)],['Total cost',money(single*q*price)]],'1 board foot = 144 cubic inches. Use the dimensions on which your supplier bases board-foot pricing.');};
+
+// Transit level: all internal lengths are inches. Positive c means rod reading increases with sight distance.
+const tlReadKeys=['a1','b1','a2','b2','tol'],tlDistKeys=['da1','db1','da2','db2','ref'];
+const tlFactor=(mode,dist)=>mode==='m'?1000/25.4:(mode==='in'&&!dist?1:12);
+function tlParse(raw,mode,dist){const s=String(raw).trim();if(!s)throw Error('Enter all four rod readings and sight distances.');if(/[a-z'"′″‘’“”]/i.test(s))return parseLength(s);return parseLength(s)*tlFactor(mode,dist);}
+const tlValue=(key,mode=get('tl-unit'))=>tlParse(get('tl-'+key),mode,tlDistKeys.includes(key));
+function tlFormat(v,mode,dist=false){const f=tlFactor(mode,dist),suffix=mode==='m'?' m':mode==='in'&&!dist?' in':' ft';return dec(v/f,mode==='m'?6:mode==='in'&&!dist?5:5)+suffix;}
+function tlReading(v,mode){return tlFormat(v,mode)+(mode==='m'?' ('+dec(v*25.4,3)+' mm)':mode==='in'?' ('+inches(v,false)+')':' ('+dec(v,5)+' in)');}
+function tlSolve(a1,b1,a2,b2,da1,db1,da2,db2){const span1=db1-da1,span2=db2-da2,den=span2-span1;if(Math.abs(den)<1e-8)throw Error('The two setups have the same sight-distance imbalance. Move the instrument nearer to one peg.');const c=((b2-a2)-(b1-a1))/den;const dh=a1-b1+c*span1;return {c,dh,correctA:a2-c*da2,correctB:b2-c*db2,contrast:Math.abs(den)};}
+function tlDiagram(ds,mode,sol){const [da1,db1,da2,db2]=ds;let body='';
+ for(const [i,da,db] of [[0,da1,db1],[1,da2,db2]]){const y=12+i*120,ground=y+91,level=y+48,A=92,B=448;const x=Math.max(125,Math.min(415,A+(B-A)*da/(da+db)));body+=txt(270,y+10,i===0?'Setup 1 — balanced sights':'Setup 2 — near / far sights');body+=line(50,ground,490,ground,'#6b7280')+line(A,ground,A,y+22,'#e5e7eb')+line(B,ground,B,y+22,'#e5e7eb');for(const rod of [A,B])for(let j=0;j<6;j++)body+=line(rod-4,y+30+j*10,rod+4,y+30+j*10,'#e5e7eb');body+=txt(A-15,y+42,'A')+txt(B+15,y+42,'B');body+=line(x,level+5,x-16,ground,'#d4a56e')+line(x,level+5,x+16,ground,'#d4a56e')+line(x,level+5,x,ground,'#d4a56e')+`<rect x="${x-13}" y="${level-5}" width="26" height="10" rx="3" fill="#d4a56e"/>`+line(A,level,B,level,'#93c5fd','dash');if(sol&&Math.abs(sol.c)>1e-12){const d=sol.c>0?-1:1;body+=line(x,level,A,level+d*18*da/Math.max(da,db),'#fca5a5')+line(x,level,B,level+d*18*db/Math.max(da,db),'#fca5a5');}body+=txt((A+x)/2,y+109,tlFormat(da,mode,true))+txt((B+x)/2,y+109,tlFormat(db,mode,true));}svg('transit',body);}
+function tlUnitNote(){const mode=get('tl-unit');el('tl-unit-note').textContent=mode==='ft'?"Bare numbers = decimal feet for this tool (e.g. 4.25 = 4 ft 3 in). Explicit units such as 4' 3 1/8\" or 1200 mm also work.":mode==='in'?"Bare rod readings and tolerance = inches; bare distances = feet. Fractions and explicit units are accepted.":"Bare numbers = meters for readings and distances. Explicit units such as 1250 mm also work.";}
+calc.transit=()=>{tlUnitNote();const mode=get('tl-unit'),ds=['da1','db1','da2','db2'].map(k=>positive(tlValue(k),'Sight distance'));tlDiagram(ds,mode);if(['a1','b1','a2','b2'].some(k=>!get('tl-'+k))){tiles('transit',[],'Enter all four rod readings to calculate, or load the example. Diagram is schematic, not to scale.');return;}const [a1,b1,a2,b2]=['a1','b1','a2','b2'].map(k=>nonnegative(tlValue(k),'Rod reading'));const ref=positive(tlValue('ref'),'Reference distance'),tol=get('tl-tol')?nonnegative(tlValue('tol'),'Tolerance'):null;const sol=tlSolve(a1,b1,a2,b2,...ds),{c,dh,correctA,correctB,contrast}=sol;if(![c,dh,correctA,correctB].every(Number.isFinite))throw Error('Invalid result. Check your readings and distances.');const nearA=ds[2]<=ds[3],far=nearA?'B':'A',target=nearA?correctB:correctA,actual=nearA?b2:a2,farDist=nearA?ds[3]:ds[2],error=c*ref;const state=tol===null?'Not evaluated — enter tolerance':Math.abs(error)<=tol+1e-10?'Within entered tolerance':'Exceeds entered tolerance';const notes=[`Signed error: positive means the rod reading is too high as sight distance increases; negative means too low.`, `Far rod ${far}: observed ${tlFormat(actual,mode)}, calculated horizontal target ${tlFormat(target,mode)}, change ${tlFormat(target-actual,mode)}. Use the target only with the manufacturer’s approved adjustment procedure.`,`Blue dashed = horizontal sight; pink = exaggerated error. Diagrams are schematic and do not show actual setup position outside the pegs.`, `Calculation: c = [(B2 − A2) − (B1 − A1)] / [(dB2 − dA2) − (dB1 − dA1)]. Corrected reading = observed − c × sight distance. Error is reported at the reference distance using unrounded values.`];if(Math.abs(ds[0]-ds[1])>0.01*Math.max(ds[0],ds[1]))notes.unshift('Setup 1 is not balanced. The calculation compensates for the entered distances, but repeat at a true midpoint for best reliability.');if(Math.abs(ds[2]-ds[3])<0.5*Math.max(ds[2],ds[3])||contrast<0.5*Math.max(...ds))notes.unshift('Sight-distance contrast is small. Repeat with one setup close to a peg and the other at the midpoint.');if(target<0||correctA<0||correctB<0)notes.unshift('A corrected rod reading is negative. Check the setup and readings before adjustment.');
+ tiles('transit',[['Calibration check',state],['Far rod '+far+' — target reading',tlReading(target,mode)],['Far rod '+far+' — reading correction',tlReading(target-actual,mode)],['Error at '+tlFormat(ref,mode,true),tlReading(error,mode)],['Elevation B − A',tlReading(dh,mode)],['Sight-line angle',dec(Math.atan(c)*180/Math.PI*3600,3)+' arcsec'],['Error per 100 ft',dec(c*1200,5)+' in'],['Error per 30 m',dec(c*30000,4)+' mm'],['Corrected rod A (setup 2)',tlReading(correctA,mode)],['Corrected rod B (setup 2)',tlReading(correctB,mode)]],notes.join('\n\n'));tlDiagram(ds,mode,sol);};
+let tlPreviousMode='ft';el('tl-unit').addEventListener('input',()=>{const mode=get('tl-unit');for(const key of [...tlReadKeys,...tlDistKeys]){const field=el('tl-'+key);if(!field.value.trim())continue;try{const v=tlValue(key,tlPreviousMode);field.value=String(Number((v/tlFactor(mode,tlDistKeys.includes(key))).toFixed(9)));}catch{}}tlPreviousMode=mode;});
+el('tl-example').addEventListener('click',()=>{const mode=get('tl-unit');for(const [k,v] of Object.entries({a1:4.2,b1:3.7,a2:4,b2:3.52,da1:50,db1:50,da2:5,db2:105,ref:100})){el('tl-'+k).value=String(Number((v*12/tlFactor(mode,tlDistKeys.includes(k))).toFixed(9)));}el('tl-tol').value='';run('transit');});
+el('tl-clear').addEventListener('click',()=>{for(const k of tlReadKeys)el('tl-'+k).value='';run('transit');});
+
+function refreshControls(id){if(id==='concrete'){const round=get('cv-shape')==='round';el('cv-width').disabled=round;el('cv-length').previousElementSibling.textContent=round?'Diameter':'Length';}if(id==='slope'){const grade=get('sl-mode')==='grade';el('sl-rise').disabled=!grade;el('sl-grade').disabled=grade;}if(id==='feet'){const scalar=['mul','div'].includes(get('op'));el('b').previousElementSibling.textContent=scalar?'Number (scalar)':'Measurement B';}}
+function run(id){refreshControls(id);try{calc[id]();}catch(e){el('result-'+id).innerHTML=`<div class="ct-error">${esc(e.message)}</div>`;const d=el('diagram-'+id);if(d)d.innerHTML='';}}
+let active='feet';document.querySelectorAll('[data-ct-tab]').forEach(b=>b.addEventListener('click',()=>{active=b.dataset.ctTab;document.querySelectorAll('[data-ct-tab]').forEach(t=>{t.classList.toggle('active',t===b);t.setAttribute('aria-pressed',String(t===b));});document.querySelectorAll('.construction-pane').forEach(p=>p.classList.toggle('active',p.id==='ct-pane-'+active));run(active);}));
+document.querySelectorAll('[data-ct-calc]').forEach(b=>b.addEventListener('click',()=>run(b.dataset.ctCalc)));
+document.querySelectorAll('[data-ct-copy]').forEach(b=>b.addEventListener('click',async()=>{const content=el('result-'+b.dataset.ctCopy).innerText;try{if(navigator.clipboard&&window.isSecureContext)await navigator.clipboard.writeText(content);else{const t=document.createElement('textarea');t.value=content;document.body.append(t);t.select();const ok=document.execCommand('copy');t.remove();if(!ok)throw Error('Copy failed');}b.textContent='Copied!';}catch{b.textContent='Select results to copy';}setTimeout(()=>b.textContent='Copy results',1800);}));
+el('precision').addEventListener('change',()=>run(active));document.getElementById('construction').addEventListener('input',e=>{if(e.target.matches('input,select')&&e.target!==el('precision'))run(active);});
+el('add-cut').addEventListener('click',()=>{addCut();el('cut-rows').lastElementChild.querySelector('.ct-cut-length').focus();run('cut');});
+el('example-cut').addEventListener('click',()=>{el('cut-rows').replaceChildren();el('cu-stock').value='8';el('cu-stock-in').value='0';el('cu-width').value='3 1/2"';addCut('24"',1,'Long frame',45,-45);addCut('16"',1,'Short frame',45,-45);addCut('12"',1,'Brace',0,30);run('cut');});
+el('clear-cut').addEventListener('click',()=>{el('cut-rows').replaceChildren();addCut();run('cut');});
+addCut('24"',1,'Piece A');addCut('18"',1,'Piece B');addCut('12"',1,'Piece C');run('feet');
+})();
+
+</script>
+</body>
+</html>
